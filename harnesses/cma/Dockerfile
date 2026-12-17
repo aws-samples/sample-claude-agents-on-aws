@@ -11,7 +11,8 @@ FROM --platform=linux/arm64 public.ecr.aws/docker/library/debian:bookworm-202611
 
 ARG NODE_VERSION=22.21.1
 ARG PROJECT_DIR=examples/ticket-canvas
-RUN apt-get update \
+# apt-get upgrade takes Debian's security fixes on top of the base image AWS pins (same bookworm release, same glibc ABI).
+RUN apt-get update && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends ca-certificates curl xz-utils ripgrep \
  && curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-arm64.tar.xz" | tar -xJ -C /usr/local --strip-components=1 \
  && apt-get purge -y curl xz-utils && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
@@ -27,7 +28,9 @@ WORKDIR /opt/project
 RUN chmod -R a+rX . && chmod 755 bin/*.sh 2>/dev/null; \
     if [ -f package.json ]; then npm ci --no-audit --no-fund; fi; \
     node scripts/check.mjs
-RUN mkdir -p /mnt/workspace /workspace && chown 65534:65534 /mnt/workspace /workspace
+RUN mkdir -p /mnt/workspace /workspace && chown 65534:65534 /mnt/workspace /workspace \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+ && node --version   # npm is not needed at run time; removing it drops its bundled modules from the image
 
 ENV CMA_TOOL_RUNNER_BIND=0.0.0.0:8080 HOME=/workspace npm_config_cache=/tmp/npm-cache PROJECT_DIR=/opt/project
 USER 0:0
