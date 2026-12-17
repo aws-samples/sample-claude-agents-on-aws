@@ -35,7 +35,8 @@ def make_project(tmp_path, *, good=True):
     else:
         (p / "package.json").write_text(json.dumps({"scripts": {"dev": "vite --port 5173", "build": "vite build"}}))
         (p / ".mcp.json").write_text(json.dumps({"mcpServers": {"local-db": {"command": "node", "args": ["server.js"]}}}))
-        (p / "config.py").write_text('DATA = "/Users/someone/data/notes"\napi_key = "abcd1234abcd1234abcd1234"\n')
+        # A fake value, here so the test can check that the inspector reports it without echoing it.
+        (p / "config.py").write_text('DATA = "/Users/someone/data/notes"\napi_key = "abcd1234abcd1234abcd1234"\n')  # pragma: allowlist secret
         (p / ".env").write_text("TOKEN=x\n")
     return p
 
