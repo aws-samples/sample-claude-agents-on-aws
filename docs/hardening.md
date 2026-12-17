@@ -22,6 +22,8 @@ were run on it; HIGH and MEDIUM code findings were fixed or are listed here with
 | Hardcoded password (B105) | `src/agentpub/claude_code.py` | The value is the name of an environment variable, not a secret |
 | Secret keyword | `infra/identity.yaml` | `GenerateSecret: false` and a token validity unit; no secret is present |
 | Subprocess use (B603, semgrep) | `harnesses/claude-code/app.py`, `tests/experiments/e4_e7.py` | Fixed argument lists, no shell; the profile is checked against the token's role before the CLI starts |
+| S3 access logging on the log buckets (`CKV_AWS_18`, `S3_BUCKET_LOGGING_ENABLED`) | `LogBucket` in `infra/artifacts.yaml` and `infra/outputs.yaml` | A log bucket does not log to itself; every data bucket now logs to it |
+| Subprocess use, tainted arguments (semgrep) | `harnesses/claude-code/app.py` | The prompt is passed on standard input, not as an argument; the remaining arguments come from the manifest and the validated profile |
 | CloudFront minimum TLS version (`CKV_AWS_174`) | `infra/outputs.yaml` | The default `*.cloudfront.net` certificate cannot set it. Use your own domain and an ACM certificate with `TLSv1.2_2021` |
 
 ## Before production
