@@ -11,7 +11,7 @@ BUILTIN = {"Bash": "bash", "Read": "read", "Write": "write", "Edit": "edit", "Gl
 
 def agent_body(manifest: Manifest, profile_name: str, *, role_arn: str, system_text: str, model: str | None = None,
                gateway_arn: str | None = None, skills_s3_uri: str | None = None, region: str | None = None,
-               skills_mount: str = "/mnt/skills") -> dict:
+               skills_mount: str = "/mnt/skills", custom_tools: list[dict] | None = None) -> dict:
     p = manifest.profile(profile_name)
     allowed = {BUILTIN[t] for t in p.tools if t in BUILTIN}
     configs = [{"name": cma, "enabled": False} for cma in BUILTIN.values() if cma not in allowed]
@@ -32,6 +32,10 @@ def agent_body(manifest: Manifest, profile_name: str, *, role_arn: str, system_t
         body["mcp_servers"] = [{"type": "aws_agentcore_gateway", "name": "gateway", "gateway_arn": gateway_arn}]
         tools.append({"type": "mcp_toolset", "mcp_server_name": "gateway",
                       "default_config": {"permission_policy": {"type": "always_allow"}}})
+    # Custom tools run in your backend, which calls the data service with the signed-in person's own token. This is how a
+    # Managed Agents session reads tenant data as the person, because a session itself acts as its IAM role.
+    if custom_tools and p.mcp:
+        tools.extend(custom_tools)
     # Skills need the read tool; a profile without Skill access gets none.
     if "Skill" in p.tools and "read" in allowed and skills_s3_uri:
         body["skills"] = [{"type": "s3_mount", "s3_uri": skills_s3_uri, "region": region, "mount_path": skills_mount}]

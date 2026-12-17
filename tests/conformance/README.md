@@ -13,5 +13,5 @@ uv run --with boto3 python tier2_gateway.py               # Tier 2: roles, tenan
 `tier2_gateway.py --skip-turns --skip-ratelimit` runs the checks that make no model call and no load. The turns cost a few
 cents each; the rate-limit check sends about 5 requests per second for 45 s.
 
-Not yet covered: the Managed Agents harness through the gateway, experiments E4 to E7 (`docs/experiments.md`).
-Experiments E1 to E3 are in `tests/experiments/cma_e1_e3.py`. Results from the first run are in `docs/results/`.
+`tier2_cma.py` runs the Managed Agents harness against the gateway through a backend's custom tools (`harnesses/cma/backend.py`).
+Experiments are in `tests/experiments/` (`cma_e1_e3.py`, `e4_e7.py`). Results from the first run are in `docs/results/`.

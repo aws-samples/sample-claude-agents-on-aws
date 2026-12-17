@@ -1,7 +1,7 @@
 # Experiments
 
 These questions decide how the two harnesses compare. Each has a pass signal. Results go in `docs/results/` with account IDs
-and ARNs masked. Status: E1 to E3 run once (all pass; see `docs/results/e1-e3-and-tier1.md`). E4 to E7 not run yet.
+and ARNs masked. Status: E1 to E7 each run once (see `docs/results/`). E4 shows that code and data in the image still need a rebuild on both harnesses; E6 shows one Claude Code runtime can serve several profiles by role.
 
 | ID | Question | Method | Pass signal |
 |---|---|---|---|

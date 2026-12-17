@@ -27,6 +27,7 @@ PERSONAS = {  # name -> (role, org)
     "viewer-a": ("viewer", "org-a"),
     "agent-b": ("agent", "org-b"),
     "analyst-b": ("analyst", "org-b"),
+    "norole-a": (None, "org-a"),  # signed in, but in no group: gets no profile
 }
 
 
@@ -46,7 +47,8 @@ def ensure_personas() -> dict:
         idp.admin_create_user(UserPoolId=OUT["userPoolId"], Username=user, MessageAction="SUPPRESS",
                               UserAttributes=[{"Name": "custom:org", "Value": org}, {"Name": "email", "Value": user}])
         idp.admin_set_user_password(UserPoolId=OUT["userPoolId"], Username=user, Password=pw, Permanent=True)
-        idp.admin_add_user_to_group(UserPoolId=OUT["userPoolId"], Username=user, GroupName=role)
+        if role:
+            idp.admin_add_user_to_group(UserPoolId=OUT["userPoolId"], Username=user, GroupName=role)
         known[name] = {"username": user, "password": pw, "role": role, "org": org}
     PERSONAS_FILE.write_text(json.dumps(known, indent=1))
     PERSONAS_FILE.chmod(0o600)

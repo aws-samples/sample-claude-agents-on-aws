@@ -4,10 +4,8 @@ You built a use case with Claude Code: a system prompt, skills, tool scripts, MC
 your laptop. This sample shows how to run that same folder, unchanged, for your team and then for customers, on Amazon
 Bedrock AgentCore, with two harnesses side by side.
 
-> **Status: early.** Tiers 1 and 2 have each been deployed and tested once in a development account (Claude Code harness through
-> the gateway, 41 conformance checks passing; Managed Agents experiments E1 to E3 passing). Results are in `docs/results/`.
-> The Managed Agents harness has not been run through the gateway yet, and experiments E4 to E7 are not run (`docs/experiments.md`).
-> Not for production use.
+> **Status: early.** Both tiers and both harnesses have been deployed and tested once in a development account, and experiments
+> E1 to E7 have each run once. Results are in `docs/results/`. Small samples, single account, preview service. Not for production use.
 
 ## The idea
 
