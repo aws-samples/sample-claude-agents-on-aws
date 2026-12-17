@@ -23,8 +23,8 @@ transitions against `rules.mjs`, so update the copies when those files change.
 ## Test and lint (offline)
 
 ```bash
-uv run --with pytest pytest examples/ticket-data-mcp -q
-uvx cfn-lint examples/ticket-data-mcp/template.yaml
+uv run --with-requirements requirements-dev.txt pytest examples/ticket-data-mcp -q
+uvx cfn-lint==1.63.0 examples/ticket-data-mcp/template.yaml
 ```
 
 ## Deploy (creates billable resources; use a development account)

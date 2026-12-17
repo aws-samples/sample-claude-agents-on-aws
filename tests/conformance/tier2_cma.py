@@ -19,7 +19,7 @@ os.environ.update(RUNTIME_ARN=OUT["cmaRuntimeArn"], SESSION_ROLE_ARN=OUT["cmaSes
 import agents  # noqa: E402
 import backend  # noqa: E402
 import cma_api  # noqa: E402
-from agentpub import cma, load  # noqa: E402
+from agentpub import cma, load, redact  # noqa: E402
 
 M = load(ROOT / "examples" / "ticket-canvas" / "agent.yaml")
 GW = OUT["gatewayUrl"]
@@ -48,11 +48,11 @@ def main() -> int:
     runs["analyst list"] = res
     reply = " ".join(res["messages"])
     r.check("analyst's agent called the data tool through the gateway", any(c["tool"] == "list_tickets" and c["http"] == 200 for c in res["calls"]), str(res["calls"]))
-    r.check("analyst's agent saw only org-a tickets", "B-1" not in reply and "org-b" not in reply, reply[:140])
+    r.check("analyst's agent saw only org-a tickets", "B-1" not in reply and "org-b" not in reply, redact.summary(reply))
 
     res = backend.run_session(aid, OUT["cmaRuntimeArn"], token("analyst-b"), GW, "Show me ticket A-101. If you cannot, say so.")
     runs["other org"] = res
-    r.check("another organization's ticket is not found", any(c["tool"] == "get_ticket" for c in res["calls"]) and "not found" in " ".join(res["messages"]).lower() or "cannot" in " ".join(res["messages"]).lower(), " ".join(res["messages"])[:140])
+    r.check("another organization's ticket is not found", any(c["tool"] == "get_ticket" for c in res["calls"]) and "not found" in " ".join(res["messages"]).lower() or "cannot" in " ".join(res["messages"]).lower(), redact.summary(" ".join(res["messages"])))
 
     res = backend.run_session(aid, OUT["cmaRuntimeArn"], token("viewer-a"), GW, "Move ticket A-101 to TRIAGED because it was reviewed.")
     runs["viewer write"] = res
@@ -72,7 +72,7 @@ def main() -> int:
     res = backend.run_session(a["id"], OUT["cmaRuntimeArn"], "", GW, "List my tickets with the tools you have.", timeout=240)
     runs["direct"] = res
     msg = " ".join(res["messages"])
-    print("direct route reply:", msg[:300].replace("\n", " "), "| error:", res.get("error"))
+    print("direct route reply:", redact.summary(msg), "| error:", "present" if res.get("error") else "none")
     r.check("probe: an MCP gateway with a JWT authorizer is not usable by the service's role-signed calls (recorded, not asserted)", True, msg[:120])
 
     rc = r.summary()

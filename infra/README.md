@@ -3,7 +3,7 @@
 CloudFormation stacks for the sample, deployed with `aws cloudformation deploy`. Every resource name derives from one
 `Prefix` (default `agentpub`); region and account come from your CLI configuration and pseudo parameters, never from the files.
 
-Deployed and tested once in a development account (see `docs/results/`). Validate offline with `uvx cfn-lint infra/*.yaml`.
+Deployed and tested once in a development account (see `docs/results/`). Validate offline with `uvx cfn-lint==1.63.0 infra/*.yaml`.
 `AWS::BedrockAgentCore::Runtime` is a recent resource type; check cfn-lint output again after upgrading it.
 
 ## Stacks

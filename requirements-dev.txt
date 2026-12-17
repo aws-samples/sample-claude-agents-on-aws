@@ -1,0 +1,5 @@
+# Tested versions for the offline tests and lint. Install: uv pip install -r requirements-dev.txt
+pyyaml==6.0.5
+pytest==9.2.0
+boto3==1.45.2
+cfn-lint==1.63.0

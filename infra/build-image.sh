@@ -33,7 +33,7 @@ cp -R "$PROJECT_DIR" "$CTX/$PROJECT_DIR"
 mkdir -p "$CTX/harnesses/$HARNESS"
 if [ "$HARNESS" = claude-code ]; then
   cp -R src "$CTX/src"
-  cp harnesses/claude-code/Dockerfile harnesses/claude-code/app.py "$CTX/harnesses/claude-code/"
+  cp harnesses/claude-code/Dockerfile harnesses/claude-code/app.py harnesses/claude-code/requirements.txt "$CTX/harnesses/claude-code/"
 else
   B=harnesses/cma/bundle/tool-runner
   if [ ! -d "$B" ]; then

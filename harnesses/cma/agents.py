@@ -22,7 +22,7 @@ import boto3
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).parent))
 import cma_api  # noqa: E402
-from agentpub import cma, load  # noqa: E402
+from agentpub import cma, load, redact  # noqa: E402
 
 REGION = cma_api.REGION
 STATE = Path(__file__).parent / "state.json"  # git-ignored: agent ids and resource names
@@ -88,10 +88,10 @@ def ask(text: str, profile: str, session_id: str | None) -> None:
                 continue
             seen.add(e["id"])
             if e["type"] == "agent.message":
-                print("\n[agent]", "".join(b.get("text", "") for b in e.get("content", [])))
+                print("\n[agent]", redact.summary("".join(b.get("text", "") for b in e.get("content", []))))
             elif e["type"] == "agent.tool_use":
                 i = e.get("input") or {}
-                print(f"[tool] {e.get('name')}: {str(i.get('command') or i.get('file_path') or i.get('path') or i)[:160]}")
+                print(f"[tool] {e.get('name')}")  # tool inputs are not printed: they can hold data
             elif e["type"] == "session.status_terminated":
                 return
             elif e["type"] == "session.status_idle" and (e.get("stop_reason") or {}).get("type") != "requires_action":

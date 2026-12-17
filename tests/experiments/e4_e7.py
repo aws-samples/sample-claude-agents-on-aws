@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve()
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "harnesses" / "cma"), str(ROOT / "tests" / "conformance"), str(HERE.parent)]
 import boto3  # noqa: E402
+from agentpub import redact  # noqa: E402
 from common import OUT, REGION, ensure_personas, invoke, local_hashes, new_session_id, token  # noqa: E402
 
 os.environ.setdefault("AWS_REGION", REGION)
@@ -142,7 +143,7 @@ def e5():
     s = agents.new_session(st, "build")["id"]
     r = run_turn(s, "Run: ls /mnt; ls /mnt/outputs | head -3; grep -c . /proc/self/mountinfo; grep ' /mnt' /proc/self/mountinfo | wc -l. Reply with the raw output only.", approve=True)
     out["managed-agents in-container"] = " ".join(r["messages"])[:400]
-    print("in-container:", out["managed-agents in-container"].replace("\n", " | "))
+    print("in-container:", redact.summary(out["managed-agents in-container"]))
     save("e5", out)
 
 

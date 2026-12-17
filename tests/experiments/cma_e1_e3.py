@@ -26,7 +26,7 @@ os.environ.setdefault("AWS_REGION", OUT["region"])
 os.environ.update(RUNTIME_ARN=OUT["cmaRuntimeArn"], SESSION_ROLE_ARN=OUT["cmaSessionRoleArn"], SESSIONS_BUCKET=OUT["sessionsBucket"])
 import agents  # noqa: E402
 import cma_api  # noqa: E402
-from agentpub import cma, load  # noqa: E402
+from agentpub import cma, load, redact  # noqa: E402
 
 PROJECT = ROOT / "examples" / "ticket-canvas"
 M = load(PROJECT / "agent.yaml")
@@ -124,7 +124,7 @@ def e2():
     s = agents.new_session(state(), "answer")
     r = run_turn(s["id"], "In one sentence, which priorities exist?")
     first = " ".join(r["messages"])
-    print("   reply:", first[:200].replace("\n", " "))
+    print("   reply:", redact.summary(first))
     say("new session follows the changed prompt", marker in first, f"version {new.get('version')}, {round(time.time() - t0, 1)} s from update to reply")
     # Tool policy: make bash ask first on the build agent; the session should stop for confirmation.
     bid = st["agents"]["build"]["id"]

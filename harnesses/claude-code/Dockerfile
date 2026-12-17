@@ -1,6 +1,6 @@
 # Claude Code harness image. Build context: the repository root, with PROJECT_DIR set to the project folder
 # (default examples/ticket-canvas). Built in AWS CodeBuild (ARM), so no local Docker is needed; see infra/.
-FROM --platform=linux/arm64 public.ecr.aws/docker/library/python:3.12-slim-bookworm
+FROM --platform=linux/arm64 public.ecr.aws/docker/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 
 ARG NODE_MAJOR=22
 ARG CLAUDE_CODE_VERSION=2.1.312
@@ -13,7 +13,8 @@ RUN apt-get update \
  && npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
  && apt-get purge -y curl gnupg && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir "bedrock-agentcore>=1.0" boto3 pyyaml
+COPY harnesses/claude-code/requirements.txt /opt/agent/requirements.txt
+RUN pip install --no-cache-dir -r /opt/agent/requirements.txt
 COPY src/agentpub /opt/agent/agentpub
 
 # The project folder, owned by root: the agent can read it but not change it. The project's own check must pass at build time.

@@ -9,6 +9,7 @@ from __future__ import annotations
 import sys
 import time
 
+from agentpub import redact  # noqa: E402
 from common import OUT, ROOT, Report, ensure_personas, invoke, local_hashes, new_session_id, token
 
 PROJECT = ROOT / "examples" / "ticket-canvas"
@@ -60,7 +61,7 @@ def main(run_turn: bool) -> int:
                 str([e.get("detail") for e in ev.get("events", []) if e["type"] == "session.error"])[:150] if isinstance(ev, dict) else "")
         if isinstance(ev, dict):
             msgs = [e["text"] for e in ev.get("events", []) if e["type"] == "agent.message"]
-            print("agent said:", (msgs[-1] if msgs else "")[:300])
+            print("agent said:", redact.summary(msgs[-1] if msgs else ""))
     return r.summary()
 
 

@@ -46,7 +46,7 @@ docs/                     plan, architecture, experiments, porting checklist
 cd examples/ticket-canvas
 node scripts/check.mjs                      # the project's own check
 OUTPUTS_DIR=/tmp/out bash bin/publish.sh     # check, build and write a static preview
-cd ../.. && uv run --with pytest --with pyyaml pytest   # unit tests
+cd ../.. && uv run --with-requirements requirements-dev.txt pytest   # unit tests
 ```
 
 ## Configuration

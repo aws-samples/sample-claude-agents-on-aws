@@ -21,10 +21,10 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "bedrock-agentcore", marker = "extra == 'runtime'", specifier = ">=1.0" },
-    { name = "boto3", marker = "extra == 'runtime'" },
-    { name = "pytest", marker = "extra == 'test'" },
-    { name = "pyyaml", specifier = ">=6" },
+    { name = "bedrock-agentcore", marker = "extra == 'runtime'", specifier = "==1.30.0" },
+    { name = "boto3", marker = "extra == 'runtime'", specifier = "==1.45.2" },
+    { name = "pytest", marker = "extra == 'test'", specifier = "==9.2.0" },
+    { name = "pyyaml", specifier = "==6.0.5" },
 ]
 provides-extras = ["runtime", "test"]
 

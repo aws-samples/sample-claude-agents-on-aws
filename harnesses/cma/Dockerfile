@@ -6,7 +6,8 @@
 #     --build-context bundle=harnesses/cma/bundle/tool-runner --build-arg PROJECT_DIR=examples/ticket-canvas .
 # Use CodeBuild (infra/) if you have no local Docker. File names inside the bundle follow its own Dockerfile.s3-mounts;
 # adjust the three COPY lines below if a later bundle renames them.
-FROM --platform=linux/arm64 public.ecr.aws/docker/library/debian:bookworm-slim
+# Same base image and digest as the AWS bundle's Dockerfile.s3-mounts (the tool runner binary is built against it).
+FROM --platform=linux/arm64 public.ecr.aws/docker/library/debian:bookworm-20261104-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
 
 ARG NODE_VERSION=22.21.1
 ARG PROJECT_DIR=examples/ticket-canvas
