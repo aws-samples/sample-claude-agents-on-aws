@@ -1,0 +1,19 @@
+# Local environment (account ID, region, resource IDs). Never commit.
+.env
+.env.*
+!.env.example
+infra/.gateway.json
+infra/.gateway-probe.json
+state.json
+measurements/
+handoff/
+# Third-party Claude Managed Agents tool runner bundle: download from AWS, do not redistribute
+harnesses/cma/bundle/
+harnesses/cma/ctx/
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.DS_Store

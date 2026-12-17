@@ -1,0 +1,47 @@
+version: 1
+name: ticket-canvas
+model: us.anthropic.claude-sonnet-5-5
+instructions: [CLAUDE.md]
+skills_dir: skills
+checks: ["node scripts/check.mjs"]
+outputs:
+  dir: outputs
+  publish_script: bin/publish.sh
+
+# MCP servers the service attaches at run time. The URL comes from an environment variable, the person's own
+# token is forwarded, and the server scopes every call to the token's organization.
+mcp_servers:
+  - name: ticket_data
+    url_env: TICKET_MCP_URL
+    auth: user_token
+
+profiles:
+  build:
+    description: Writes, checks and publishes one screen from the ticket model
+    system_prompt: prompts/system.md
+    tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]
+    deny: [WebFetch, WebSearch]
+    permission: acceptEdits
+    mcp: [ticket_data]
+  answer:
+    description: Answers in text from the model files and live data; builds nothing
+    system_prompt: prompts/answer.md
+    tools: [Read, Glob, Grep]
+    deny: [Bash, Write, Edit, MultiEdit, NotebookEdit, Skill, WebFetch, WebSearch, Task]
+    permission: default
+    mcp: [ticket_data]
+    files:
+      - CLAUDE.md
+      - schema.graphql
+      - intent/sla.md
+      - intent/priority.md
+      - registry/rules.mjs
+      - fixtures.json
+
+# Who may use which profile. Claims come from the identity provider's access token.
+access:
+  claims: {org: org, role: role}
+  role_profiles:
+    analyst: [build, answer]
+    agent: [build, answer]
+    viewer: [answer]

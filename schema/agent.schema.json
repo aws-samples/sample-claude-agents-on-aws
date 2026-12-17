@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent.yaml",
+  "type": "object",
+  "required": ["version", "name", "profiles"],
+  "properties": {
+    "version": {"const": 1},
+    "name": {"type": "string"},
+    "model": {"type": "string", "description": "Bedrock inference profile ID"},
+    "instructions": {"type": "array", "items": {"type": "string"}},
+    "skills_dir": {"type": "string"},
+    "checks": {"type": "array", "items": {"type": "string"}, "description": "Commands that must pass at image build"},
+    "outputs": {"type": "object", "properties": {"dir": {"type": "string"}, "publish_script": {"type": "string"}}},
+    "mcp_servers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "url_env"],
+        "properties": {"name": {"type": "string"}, "url_env": {"type": "string"}, "auth": {"const": "user_token"}}
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["system_prompt", "tools"],
+        "properties": {
+          "description": {"type": "string"},
+          "system_prompt": {"type": "string"},
+          "tools": {"type": "array", "items": {"type": "string"}},
+          "deny": {"type": "array", "items": {"type": "string"}},
+          "permission": {"enum": ["default", "acceptEdits"]},
+          "mcp": {"type": "array", "items": {"type": "string"}},
+          "files": {"type": "array", "items": {"type": "string"}, "maxItems": 20}
+        }
+      }
+    },
+    "access": {
+      "type": "object",
+      "properties": {
+        "claims": {"type": "object", "properties": {"org": {"type": "string"}, "role": {"type": "string"}}},
+        "role_profiles": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+enum Priority { P1 P2 P3 P4 }
+enum Status { NEW TRIAGED IN_PROGRESS WAITING RESOLVED CLOSED }
+
+type Ticket {
+  id: ID!
+  org: String!            # the tenant that owns the ticket
+  title: String!
+  priority: Priority!
+  status: Status!
+  openedHoursAgo: Int!    # age of the ticket in hours; always recorded
+  firstResponseHours: Int # hours to first response; null until someone responds
+  assignee: String        # null while unassigned
+}
