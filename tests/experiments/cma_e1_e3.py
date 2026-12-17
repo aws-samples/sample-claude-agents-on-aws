@@ -105,7 +105,7 @@ def e1():
     ids = {a["id"] for a in state()["agents"].values()}
     say("three agents share one runtime ARN", len(ids) >= 3 and all(r[2]["stop"] not in ("timeout", "session.error") for r in runs), f"{len(ids)} agents")
     host = [(r[2]["messages"] or [""])[-1] for r in runs[:2]]
-    say("two sessions of one agent ran in different containers", host[0] != host[1] and all(host), f"{host[0][:50]!r} vs {host[1][:50]!r}")
+    say("two sessions of one agent ran in different containers", host[0] != host[1] and all(host), "boot IDs differ" if host[0] != host[1] else "same boot ID")
     say("no stack update during the experiment", stack_stamp() == before)
     say("no image build during the experiment", build_count() == builds_before)
     results["e1"] = {"agents": len(ids), "sessions": detail, "stackUnchanged": stack_stamp() == before, "buildsUnchanged": build_count() == builds_before}

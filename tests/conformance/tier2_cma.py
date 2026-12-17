@@ -73,7 +73,7 @@ def main() -> int:
     runs["direct"] = res
     msg = " ".join(res["messages"])
     print("direct route reply:", redact.summary(msg), "| error:", "present" if res.get("error") else "none")
-    r.check("probe: an MCP gateway with a JWT authorizer is not usable by the service's role-signed calls (recorded, not asserted)", True, msg[:120])
+    r.check("probe: an MCP gateway with a JWT authorizer is not usable by the service's role-signed calls (recorded, not asserted)", True, redact.summary(msg))
 
     rc = r.summary()
     (ROOT / ".deploy" / "results-tier2-cma.json").write_text(json.dumps({"runs": runs}, indent=1))
