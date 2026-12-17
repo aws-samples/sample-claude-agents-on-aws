@@ -33,10 +33,11 @@ COPY harnesses/claude-code/app.py /opt/agent/app.py
 # Manifest of every project file's SHA-256, so a session can prove it runs the same files (still in /opt/project).
 RUN find . -type f -not -path './node_modules/*' | sort | xargs sha256sum > /opt/agent/files.sha256
 
-# npm is needed only to install the CLI and the project's packages. Remove it from the runtime image so its bundled
+# npm and pip are needed only to install the CLI, the Python packages and the project's packages. Remove it from the runtime image so its bundled
 # modules (tar, cross-spawn, ...) are not shipped. Node itself stays: the CLI and the project check run on it.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
- && node --version
+ && python -m pip uninstall -y pip \
+ && node --version && python -c "import bedrock_agentcore, yaml, boto3"
 
 ENV PYTHONPATH=/opt/agent AGENT_MANIFEST=/opt/project/agent.yaml
 WORKDIR /mnt/workspace
