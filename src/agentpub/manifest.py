@@ -6,6 +6,7 @@ checks, outputs, and named agent *profiles* (for example ``build`` and ``answer`
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -53,6 +54,7 @@ class Manifest:
     claim_org: str
     claim_role: str
     role_profiles: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    writable: tuple[str, ...] = ()  # top-level folders a session may change; the rest is linked read-only
 
     def profile(self, name: str) -> Profile:
         try:
@@ -134,6 +136,11 @@ def load(path: str | Path) -> Manifest:
             if pn not in profiles:
                 raise ManifestError(f"access.role_profiles.{r}: unknown profile {pn!r}")
 
+    writable = tuple(raw.get("writable") or ())
+    for w in writable:
+        if not isinstance(w, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", w):
+            raise ManifestError(f"writable: {w!r} must be a top-level folder name (letters, digits, dot, dash, underscore)")
+
     outputs = raw.get("outputs") or {}
     return Manifest(
         name=_req(raw, "name", "manifest"),
@@ -148,5 +155,6 @@ def load(path: str | Path) -> Manifest:
         profiles=profiles,
         claim_org=claims.get("org", "org"),
         claim_role=claims.get("role", "role"),
+        writable=writable,
         role_profiles=role_profiles,
     )

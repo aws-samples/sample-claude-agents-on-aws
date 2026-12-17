@@ -10,6 +10,7 @@
     "instructions": {"type": "array", "items": {"type": "string"}},
     "skills_dir": {"type": "string"},
     "checks": {"type": "array", "items": {"type": "string"}, "description": "Commands that must pass at image build"},
+    "writable": {"type": "array", "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"}, "description": "Top-level folders a session may change; everything else is read-only"},
     "outputs": {"type": "object", "properties": {"dir": {"type": "string"}, "publish_script": {"type": "string"}}},
     "mcp_servers": {
       "type": "array",

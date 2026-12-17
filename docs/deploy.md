@@ -143,6 +143,29 @@ aws cloudformation list-stacks --stack-status-filter CREATE_COMPLETE UPDATE_COMP
 
 Finally remove the local state: `rm -rf .deploy`.
 
+## 7. Publish your own project
+
+The example is one project. To publish another folder:
+
+```bash
+export PYTHONPATH=src
+uv run --with pyyaml==6.0.5 python -m agentpub inspect <your-project>        # fix every FAIL, decide each WARN
+uv run --with pyyaml==6.0.5 python -m agentpub init <your-project> --write   # then edit agent.yaml: writable folders, profiles, roles
+uv run --with pyyaml==6.0.5 python -m agentpub validate <your-project>
+mkdir -p projects && cp -R <your-project> projects/<name>                    # the image build needs it inside this repository; projects/ is git-ignored
+PREFIX=<prefix> PROJECT_DIR=projects/<name> infra/deploy.sh                  # a new prefix keeps it apart from the example's stacks
+cd tests/conformance
+PROJECT_DIR=projects/<name> uv run --with-requirements ../../requirements-dev.txt python tier1_claude_code.py
+```
+
+The image build runs the checks from your `agent.yaml` and stops if one fails. Each session gets a workspace where the
+folders listed under `writable` are copies and everything else is a read-only link; a project can ship its own
+`bin/init-workspace.sh` to do this differently. `.deploy/` holds the state of one deployment at a time, so the last
+`infra/deploy.sh` run decides which deployment the tests and the gateway script talk to.
+
+The inspector, the `agent.yaml` draft and the generated build files are covered by unit tests with a second small
+project. Only the example project has been deployed and tested on AWS.
+
 ## Costs
 
 There is no separate charge for Claude Managed Agents. You pay for Claude model tokens at Amazon Bedrock rates (one build turn

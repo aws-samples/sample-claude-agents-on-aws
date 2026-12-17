@@ -193,6 +193,8 @@ def invoke(payload, context):
 if __name__ == "__main__":
     # Per-session workspace: the project is root-owned and read-only; src/ is writable and the rest is linked in.
     init = MANIFEST.root / "bin" / "init-workspace.sh"
+    if not init.exists():
+        init = Path("/opt/agent/build/init-workspace.sh")  # generated from agent.yaml's `writable` list
     if init.exists():
         subprocess.run(["bash", str(init), str(WORKSPACE / "project")], check=True,  # nosec B603 B607 nosemgrep
                         env={**os.environ, "PROJECT_DIR": str(MANIFEST.root)})

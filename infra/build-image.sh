@@ -31,6 +31,13 @@ trap 'rm -rf "$CTX"' EXIT
 mkdir -p "$CTX/$(dirname "$PROJECT_DIR")"
 cp -R "$PROJECT_DIR" "$CTX/$PROJECT_DIR"
 mkdir -p "$CTX/harnesses/$HARNESS"
+# Build files generated from the project's agent.yaml: its checks, the per-session workspace setup and its skills folder.
+[ -f "$PROJECT_DIR/agent.yaml" ] || { echo "$PROJECT_DIR has no agent.yaml. Run: python -m agentpub init $PROJECT_DIR --write" >&2; exit 2; }
+if command -v uv >/dev/null 2>&1; then
+  PYTHONPATH="$ROOT/src" uv run --quiet --with pyyaml==6.0.5 python -m agentpub stage "$PROJECT_DIR" "$CTX/agentpub-build" >&2
+else
+  PYTHONPATH="$ROOT/src" python3 -m agentpub stage "$PROJECT_DIR" "$CTX/agentpub-build" >&2
+fi
 if [ "$HARNESS" = claude-code ]; then
   cp -R src "$CTX/src"
   cp harnesses/claude-code/Dockerfile harnesses/claude-code/app.py harnesses/claude-code/requirements.txt "$CTX/harnesses/claude-code/"

@@ -6,13 +6,15 @@
 """
 from __future__ import annotations
 
+import os
 import sys
 import time
 
 from common import OUT, ROOT, Report, ensure_personas, invoke, local_hashes, new_session_id, token
-from agentpub import redact  # noqa: E402  (common puts src/ on the path)
+from agentpub import load, redact  # noqa: E402  (common puts src/ on the path)
 
-PROJECT = ROOT / "examples" / "ticket-canvas"
+PROJECT = ROOT / os.environ.get("PROJECT_DIR", "examples/ticket-canvas")
+MANIFEST = load(PROJECT / "agent.yaml")
 ARN = OUT["claudeCodeRuntimeArn"]
 
 
@@ -40,6 +42,9 @@ def main(run_turn: bool) -> int:
     r.check("another user's token on the session is refused", code == 403 or (isinstance(body, dict) and "belongs to another" in str(body)),
             f"HTTP {code} {str(body)[:80]}")
 
+    if "build" in MANIFEST.allowed_profiles("viewer"):
+        print("skip  role check: agent.yaml does not restrict the build profile for the viewer role")
+        return r.summary()
     code, body = invoke(ARN, {"prompt": "hi", "profile": "build"}, tv, new_session_id())
     r.check("viewer cannot start the build profile", isinstance(body, dict) and "not available" in str(body.get("error", "")),
             f"HTTP {code} {str(body)[:100]}")

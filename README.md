@@ -36,7 +36,19 @@ On the same requests both produced the same kind of result with the same number 
 ## What your project needs
 
 The folder runs unchanged when it publishes static output through a script, carries its own check, holds no secrets or
-absolute paths, and reaches its MCP servers over HTTP. `docs/porting-checklist.md` has the full list.
+absolute paths, and reaches its MCP servers over HTTP. `docs/porting-checklist.md` has the full list, and a command
+checks your folder against it and drafts the `agent.yaml`:
+
+```bash
+export PYTHONPATH=src
+uv run --with pyyaml==6.0.5 python -m agentpub inspect <your-project>        # read-only; lists what blocks publishing
+uv run --with pyyaml==6.0.5 python -m agentpub init <your-project> --write   # drafts agent.yaml; never overwrites
+uv run --with pyyaml==6.0.5 python -m agentpub validate <your-project>
+```
+
+In Claude Code, the `publish-to-aws` skill runs these steps with you and then the deploy. Link it once with
+`ln -s "$PWD/skills/publish-to-aws" ~/.claude/skills/publish-to-aws`. `docs/deploy.md` (section 7) has the manual steps.
+
 `examples/ticket-canvas/` is a small project that meets it: a person asks for a support-ticket screen in plain language,
 and the agent writes one page from the project's rules, checks it and publishes a preview. All data is synthetic.
 
@@ -88,7 +100,7 @@ Use a development account and clean up when you are done.
 
 ```
 schema/agent.schema.json  the agent.yaml format
-src/agentpub/             manifest loader; builders for the Claude Code command line and Managed Agents definitions
+src/agentpub/             manifest loader, project inspector and CLI; builders for the Claude Code command line and Managed Agents definitions
 harnesses/claude-code/    Dockerfile and entrypoint for AgentCore Runtime
 harnesses/cma/            Managed Agents: tool runner Dockerfile, API client, agent setup CLI, backend for custom tools
 examples/ticket-canvas/   the example project
@@ -97,7 +109,7 @@ infra/                    CloudFormation stacks, deploy and destroy scripts
 gateway/                  gateway script and Cedar policies (Tier 2)
 tests/                    unit tests (offline), conformance suite and experiments (against a deployment)
 docs/                     deploy guide, architecture, porting checklist, hardening notes, experiments and results
-skills/publish-to-aws/    outline of a Claude Code skill that prepares a project for publishing (not implemented yet)
+skills/publish-to-aws/    a Claude Code skill that inspects your project, drafts agent.yaml and walks through the deploy
 ```
 
 ## Configuration

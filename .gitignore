@@ -20,3 +20,6 @@ __pycache__/
 
 # Deploy state written by infra/deploy.sh (resource IDs, image URIs)
 .deploy/
+
+# Your own projects, copied here for an image build (see skills/publish-to-aws)
+projects/
