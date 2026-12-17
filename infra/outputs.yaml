@@ -15,6 +15,18 @@ Parameters:
 Resources:
   LogBucket:
     Type: AWS::S3::Bucket
+    Metadata:
+      # A log bucket does not log its own access: that would loop. Every data bucket in this stack logs here.
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: Access-log destination bucket; logging it to itself would loop
+      guard:
+        SuppressedRules: [S3_BUCKET_LOGGING_ENABLED]
+      cfn_nag:
+        rules_to_suppress:
+          - id: W35
+            reason: Access-log destination bucket; logging it to itself would loop
     Properties:
       # Access logs for the sessions and site buckets and for CloudFront. CloudFront standard logs need ACLs enabled.
       BucketEncryption:
@@ -50,7 +62,7 @@ Resources:
             Principal: "*"
             Action: "s3:*"
             Resource: [!GetAtt LogBucket.Arn, !Sub "${LogBucket.Arn}/*"]
-            Condition: {Bool: {aws:SecureTransport: "false"}}
+            Condition: {Bool: {aws:SecureTransport: false}}
 
   SessionsBucket:
     Type: AWS::S3::Bucket
@@ -133,6 +145,13 @@ Resources:
 
   Distribution:
     Type: AWS::CloudFront::Distribution
+    Metadata:
+      # The default *.cloudfront.net certificate cannot set a minimum TLS version (CloudFront fixes it at TLSv1 for that
+      # certificate). Use a custom domain with an ACM certificate and MinimumProtocolVersion TLSv1.2_2021 in production.
+      checkov:
+        skip:
+          - id: CKV_AWS_174
+            comment: Default CloudFront certificate cannot set a minimum TLS version; see docs/hardening.md
     Properties:
       DistributionConfig:
         Enabled: true
@@ -182,7 +201,7 @@ Resources:
             Principal: "*"
             Action: "s3:*"
             Resource: [!GetAtt SiteBucket.Arn, !Sub "${SiteBucket.Arn}/*"]
-            Condition: {Bool: {aws:SecureTransport: "false"}}
+            Condition: {Bool: {aws:SecureTransport: false}}
 
   SessionsBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -202,7 +221,7 @@ Resources:
             Principal: "*"
             Action: "s3:*"
             Resource: [!GetAtt SessionsBucket.Arn, !Sub "${SessionsBucket.Arn}/*"]
-            Condition: {Bool: {aws:SecureTransport: "false"}}
+            Condition: {Bool: {aws:SecureTransport: false}}
 
 Outputs:
   SessionsBucket: {Value: !Ref SessionsBucket}

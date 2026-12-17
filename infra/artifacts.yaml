@@ -45,6 +45,18 @@ Resources:
 
   LogBucket:
     Type: AWS::S3::Bucket
+    Metadata:
+      # A log bucket does not log its own access: that would loop. Every data bucket in this stack logs here.
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: Access-log destination bucket; logging it to itself would loop
+      guard:
+        SuppressedRules: [S3_BUCKET_LOGGING_ENABLED]
+      cfn_nag:
+        rules_to_suppress:
+          - id: W35
+            reason: Access-log destination bucket; logging it to itself would loop
     Properties:
       BucketEncryption:
         ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]
@@ -79,7 +91,7 @@ Resources:
             Principal: "*"
             Action: "s3:*"
             Resource: [!GetAtt LogBucket.Arn, !Sub "${LogBucket.Arn}/*"]
-            Condition: {Bool: {aws:SecureTransport: "false"}}
+            Condition: {Bool: {aws:SecureTransport: false}}
 
   BucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -93,8 +105,10 @@ Resources:
             Principal: "*"
             Action: "s3:*"
             Resource: [!GetAtt Bucket.Arn, !Sub "${Bucket.Arn}/*"]
-            Condition: {Bool: {aws:SecureTransport: "false"}}
+            Condition: {Bool: {aws:SecureTransport: false}}
 
 Outputs:
   Bucket:
     Value: !Ref Bucket
+  LogBucket:
+    Value: !Ref LogBucket

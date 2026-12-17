@@ -1,13 +1,13 @@
 # Clean up
 
-Delete in this order, in the account and Region you deployed to:
+The commands are in `docs/deploy.md`, section 6. In short, delete in this order:
 
-1. Tier 2 only: the gateway, its targets, policies, policy engine, rate limits and web ACL (`gateway/` script, `down`).
-2. Managed Agents: archive or delete the agents, then delete the sessions you no longer need.
-3. The data MCP stack and the web client stack, if deployed.
-4. The runtime stacks (Claude Code runtime, Managed Agents tool runner runtime).
-5. Empty the sessions and site buckets (they hold per-session outputs), then delete their stacks.
-6. Delete the ECR images, then the repositories.
-7. Delete Secrets Manager secrets and the Cognito user pool.
+1. `uv run --with boto3 python gateway/gateway.py down`: the gateway, its targets, policies, policy engine, rate limits, web ACL and role.
+2. `examples/ticket-data-mcp/deploy.sh --delete`: the example data MCP server.
+3. `infra/destroy.sh --yes`: the Managed Agents runtime stack, both image stacks (ECR images deleted first), the Claude Code
+   runtime, the outputs stack (sessions, site and log buckets emptied first), the Cognito pool and the artifacts bucket.
+4. In the Amazon Bedrock console, archive the Claude Managed Agents agents named `ticket-canvas-*` and delete their sessions.
+   The service does not delete agents, and session transcripts are kept until you delete them.
+5. `rm -rf .deploy` to remove the local state.
 
-Fixed costs while idle: ECR storage, Secrets Manager secrets, the AWS WAF web ACL, CloudWatch Logs and S3.
+Fixed costs while idle, until deleted: the AWS WAF web ACL, ECR storage, S3 objects, CloudWatch Logs and the CloudFront distribution.

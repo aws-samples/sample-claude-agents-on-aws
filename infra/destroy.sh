@@ -63,13 +63,14 @@ for step in $STEPS; do
       if stack_exists "$S"; then
         empty_bucket "$(out "$S" SessionsBucket)"
         empty_bucket "$(out "$S" SiteBucket)"
+        empty_bucket "$(out "$S" LogBucket)"
       fi
       drop "$S"
       ;;
     identity) drop "$(stack_name identity)" ;;
     artifacts)
       S=$(stack_name artifacts)
-      if stack_exists "$S"; then empty_bucket "$(out "$S" Bucket)"; fi
+      if stack_exists "$S"; then empty_bucket "$(out "$S" Bucket)"; empty_bucket "$(out "$S" LogBucket)"; fi
       drop "$S"
       ;;
   esac

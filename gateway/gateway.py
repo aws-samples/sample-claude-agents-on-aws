@@ -304,8 +304,16 @@ def up(r):
     ensure_rate_limits(r)
     ensure_waf(r)
     if not r.dry:
-        print(json.dumps(r.state, indent=2))
-        print("Add gatewayArn and gatewayUrl from .deploy/gateway.json to .deploy/outputs.json for the clients.")
+        set_outputs(gatewayArn=r.state.get("gatewayArn", ""), gatewayUrl=r.state.get("gatewayUrl", ""))
+        print("gateway ready; gatewayArn and gatewayUrl written to .deploy/outputs.json")
+
+
+def set_outputs(**values):
+    """Merge values into .deploy/outputs.json, so infra/deploy.sh and the tests find the gateway."""
+    path = pathlib.Path(os.environ.get("GATEWAY_OUTPUTS_FILE", ROOT / ".deploy" / "outputs.json"))
+    data = json.loads(path.read_text()) if path.exists() else {}
+    data.update(values)
+    path.write_text(json.dumps(data, indent=2) + "\n")
 
 
 # ---------------------------------------------------------------- down: reverse order
@@ -352,6 +360,7 @@ def down(r):
     for key in st.get("schemaKeys", []):
         attempt("schema object", lambda k=key: r.call("s3", "delete_object", Bucket=r.cfg["sessionsBucket"], Key=k))
     STATE_FILE.unlink(missing_ok=True)
+    set_outputs(gatewayArn="", gatewayUrl="")
     print("deleted")
 
 

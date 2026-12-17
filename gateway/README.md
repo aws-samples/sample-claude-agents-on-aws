@@ -15,7 +15,7 @@ uv run --with boto3 python gateway/gateway.py up
 uv run --with boto3 python gateway/gateway.py down            # deletes what .deploy/gateway.json records, in reverse order
 ```
 
-Configuration is `.deploy/outputs.json` (written by `infra/deploy.sh`), with `GATEWAY_<KEY>` environment overrides
+`up` writes `gatewayArn` and `gatewayUrl` back into `.deploy/outputs.json`; `down` clears them. Configuration is `.deploy/outputs.json` (written by `infra/deploy.sh`), with `GATEWAY_<KEY>` environment overrides
 (for example `GATEWAY_REGION`) and `GATEWAY_OUTPUTS_FILE` to point elsewhere. Created IDs go to `.deploy/gateway.json`.
 Both files are git-ignored. `up` creates billable resources; use a development account.
 
