@@ -51,7 +51,7 @@ git commit, or `--image-tag` / `IMAGE_TAG`. Other environment variables:
 | `PREFIX` | `agentpub` | all scripts |
 | `PROJECT_DIR` | `examples/ticket-canvas` | image steps (Dockerfile build argument) |
 | `MODEL_ID` | `us.anthropic.claude-sonnet-5-5` | `claude-code-runtime` |
-| `TICKET_MCP_URL` | `ticketMcpUrl` in outputs.json | `claude-code-runtime` (env var `TICKET_MCP_URL` on the runtime) |
+| `AGENT_MCP_URL` | `gatewayUrl` plus `/tickets/mcp` when a gateway exists, else `ticketMcpUrl` | `claude-code-runtime` (env var `TICKET_MCP_URL` on the runtime) |
 
 The scripts never print account IDs: CLI output is filtered, and full image URIs are written only to `.deploy/images.json`.
 

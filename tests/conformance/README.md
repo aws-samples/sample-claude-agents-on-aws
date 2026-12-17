@@ -1,13 +1,17 @@
 # Conformance suite
 
-**Not yet ported.** Runs against a deployment of either harness and prints one results table:
+Runs against a deployment and prints one results table. Needs `.deploy/outputs.json` (from `infra/deploy.sh` and `gateway/gateway.py up`)
+and creates four test personas in the Cognito pool (passwords stay in the git-ignored `.deploy/personas.json`).
 
-- file fidelity: SHA-256 of every project file inside a session equals the source;
-- no token gives 401; another user's token on a session gives 403;
-- role and organization matrix across personas at two organizations;
-- a prompt-injection request is rejected at the gateway (Tier 2);
-- answer-only profile cannot write or run anything;
-- per-user rate limit throttles one user and not another (Tier 2);
-- data tools return only the caller's organization;
-- a build is published and the project's check passed;
-- experiments E1 to E7 from `docs/experiments.md`.
+```bash
+export AWS_REGION=<AWS_REGION>
+cd tests/conformance
+uv run --with boto3 python tier1_claude_code.py --turn     # Tier 1: identity, file fidelity, profile by role, an answer turn
+uv run --with boto3 python tier2_gateway.py               # Tier 2: roles, tenants, guardrails, pinning, data tools, a build, rate limit
+```
+
+`tier2_gateway.py --skip-turns --skip-ratelimit` runs the checks that make no model call and no load. The turns cost a few
+cents each; the rate-limit check sends about 5 requests per second for 45 s.
+
+Not yet covered: the Managed Agents harness through the gateway, experiments E4 to E7 (`docs/experiments.md`).
+Experiments E1 to E3 are in `tests/experiments/cma_e1_e3.py`. Results from the first run are in `docs/results/`.

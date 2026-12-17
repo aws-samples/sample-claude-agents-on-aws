@@ -5,7 +5,7 @@
 #                  cma-base image-cma build-cma cma-runtime
 # Default: every step except the four CMA steps (cma-base image-cma build-cma cma-runtime), which need the downloaded
 # tool runner bundle (docs/cma-bundle.md). Include them by naming them with --only.
-# Env: AWS_REGION (required), AWS_PROFILE, PREFIX (default agentpub), PROJECT_DIR, MODEL_ID, TICKET_MCP_URL,
+# Env: AWS_REGION (required), AWS_PROFILE, PREFIX (default agentpub), PROJECT_DIR, MODEL_ID, AGENT_MCP_URL,
 #      IMAGE_TAG, CMA_RUNTIME_ARN_KEY / CMA_SESSION_ROLE_ARN_KEY (output names in the CMA template).
 set -euo pipefail
 
@@ -98,7 +98,11 @@ done
 if step_selected claude-code-runtime; then
   IMG=$(json_get "$IMAGES_JSON" claude-code)
   [ -n "$IMG" ] || { echo "No claude-code image recorded. Run the build-claude-code step first." >&2; exit 1; }
-  TICKET="${TICKET_MCP_URL:-$(json_get "$OUTPUTS_JSON" ticketMcpUrl)}"
+  # The agent reaches the data tools through the gateway when there is one, so the gateway's policies apply to the agent too.
+  GW_URL=$(json_get "$OUTPUTS_JSON" gatewayUrl)
+  if [ -n "${AGENT_MCP_URL:-}" ]; then TICKET="$AGENT_MCP_URL"
+  elif [ -n "$GW_URL" ]; then TICKET="${GW_URL%/}/tickets/mcp"
+  else TICKET="$(json_get "$OUTPUTS_JSON" ticketMcpUrl)"; fi
   cfn_deploy "$S_CC" infra/claude-code-runtime.yaml --capabilities CAPABILITY_IAM --parameter-overrides \
     "Prefix=$PREFIX" "ImageUri=$IMG" "RepositoryArn=$(out "$(stack_name image-claude-code)" RepositoryArn)" \
     "DiscoveryUrl=$(out "$S_ID" IssuerDiscoveryUrl)" "AllowedClients=$(out "$S_ID" ClientId)" \
@@ -136,8 +140,6 @@ new = {
 }
 for k in ("gatewayArn", "gatewayUrl", "ticketMcpUrl"):
     new[k] = old.get(k, "")
-if os.environ.get("TICKET_MCP_URL"):
-    new["ticketMcpUrl"] = os.environ["TICKET_MCP_URL"]
 with open(path, "w") as f:
     json.dump(new, f, indent=2)
     f.write("\n")
