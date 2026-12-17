@@ -23,8 +23,8 @@ HERE = Path(__file__).resolve()
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "harnesses" / "cma"), str(ROOT / "tests" / "conformance"), str(HERE.parent)]
 import boto3  # noqa: E402
-from agentpub import redact  # noqa: E402
 from common import OUT, REGION, ensure_personas, invoke, local_hashes, new_session_id, token  # noqa: E402
+from agentpub import redact  # noqa: E402  (common puts src/ on the path)
 
 os.environ.setdefault("AWS_REGION", REGION)
 os.environ.update(RUNTIME_ARN=OUT["cmaRuntimeArn"], SESSION_ROLE_ARN=OUT["cmaSessionRoleArn"], SESSIONS_BUCKET=OUT["sessionsBucket"])

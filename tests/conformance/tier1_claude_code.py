@@ -9,8 +9,8 @@ from __future__ import annotations
 import sys
 import time
 
-from agentpub import redact  # noqa: E402
 from common import OUT, ROOT, Report, ensure_personas, invoke, local_hashes, new_session_id, token
+from agentpub import redact  # noqa: E402  (common puts src/ on the path)
 
 PROJECT = ROOT / "examples" / "ticket-canvas"
 ARN = OUT["claudeCodeRuntimeArn"]
