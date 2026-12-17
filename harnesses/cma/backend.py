@@ -17,6 +17,11 @@ import urllib.request
 
 import cma_api
 
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[2] / "src"))
+from agentpub.net import urlopen_https  # noqa: E402
+
 TOOLS = [
     {"type": "custom", "name": "list_tickets", "description": "List the signed-in person's organization's tickets. Optional status filter.",
      "input_schema": {"type": "object", "properties": {"status": {"type": "string"}}}},
@@ -33,7 +38,7 @@ def call_gateway(gateway_url: str, token: str, name: str, arguments: dict) -> tu
     req = urllib.request.Request(gateway_url.rstrip("/") + "/tickets/mcp", data=json.dumps(body).encode(), method="POST", headers={
         "Authorization": f"Bearer {token}", "Content-Type": "application/json", "Accept": "application/json, text/event-stream"})
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urlopen_https(req, timeout=30) as r:
             raw, code = r.read().decode(), r.status
     except urllib.error.HTTPError as e:
         raw, code = e.read().decode(), e.code

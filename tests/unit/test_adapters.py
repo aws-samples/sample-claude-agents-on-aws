@@ -12,23 +12,24 @@ def arg(cmd, flag):
 
 
 def test_build_command():
-    cmd = claude_code.build_command(M, "build", "make a screen", "SYS", "c1", first_turn=True, environ=ENV, mcp_config_path="/tmp/m.json")
-    assert cmd[:3] == ["claude", "-p", "make a screen"]
+    cmd = claude_code.build_command(M, "build", "SYS", "c1", first_turn=True, environ=ENV, mcp_config_path="mcp.json")
+    assert cmd[:2] == ["claude", "-p"]
+    assert "make a screen" not in cmd  # the prompt goes to stdin, never into the argument list
     assert arg(cmd, "--permission-mode") == "acceptEdits"
     assert arg(cmd, "--allowedTools").split() == ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill", "mcp__ticket_data"]
     assert "--session-id" in cmd and "--resume" not in cmd
-    assert arg(cmd, "--mcp-config") == "/tmp/m.json"
+    assert arg(cmd, "--mcp-config") == "mcp.json"
 
 
 def test_follow_up_resumes():
-    cmd = claude_code.build_command(M, "build", "more", "SYS", "c1", first_turn=False, environ={})
+    cmd = claude_code.build_command(M, "build", "SYS", "c1", first_turn=False, environ={})
     assert "--resume" in cmd and "--session-id" not in cmd
     assert "--mcp-config" not in cmd  # no URL configured, so no MCP server is attached
     assert "mcp__ticket_data" not in arg(cmd, "--allowedTools")
 
 
 def test_answer_profile_cannot_write_or_run():
-    cmd = claude_code.build_command(M, "answer", "q", "SYS", "c1", first_turn=True, environ=ENV)
+    cmd = claude_code.build_command(M, "answer", "SYS", "c1", first_turn=True, environ=ENV)
     allowed, denied = arg(cmd, "--allowedTools").split(), arg(cmd, "--disallowedTools").split()
     assert not {"Bash", "Write", "Edit", "Skill"} & set(allowed)
     assert {"Bash", "Write", "Edit", "Skill"} <= set(denied)

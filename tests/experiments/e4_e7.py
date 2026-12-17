@@ -47,7 +47,7 @@ def save(name: str, data: dict):
 def deploy(*steps: str, tag: str | None = None) -> float:
     t0 = time.time()
     cmd = ["bash", str(ROOT / "infra" / "deploy.sh"), "--only", *steps] + (["--image-tag", tag] if tag else [])
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env={**os.environ, "AWS_REGION": REGION})
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env={**os.environ, "AWS_REGION": REGION})  # nosec B603 nosemgrep: our own deploy script, fixed arguments
     if r.returncode != 0:
         raise SystemExit("deploy failed:\n" + r.stdout[-600:] + r.stderr[-600:])
     return round(time.time() - t0, 1)
@@ -216,6 +216,8 @@ def e7():
     save("e7", out)
 
 
+EXPERIMENTS = {"e4-cc": e4_cc, "e4-cma": e4_cma, "e4-clean": e4_clean, "e5": e5, "e6": e6, "e7": e7}
+
 if __name__ == "__main__":
     for name in sys.argv[1:]:
-        globals()[name.replace("-", "_")]()
+        EXPERIMENTS[name]()

@@ -44,7 +44,7 @@ Resources:
     Properties:
       RepositoryName: !Sub "${Prefix}-${Harness}"
       ImageScanningConfiguration: {ScanOnPush: true}
-      EncryptionConfiguration: {EncryptionType: AES256}
+      EncryptionConfiguration: {EncryptionType: KMS}   # AWS managed key. Changing this replaces the repository
       LifecyclePolicy:
         LifecyclePolicyText: |
           {"rules":[{"rulePriority":1,"description":"keep the last 20 images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":20},"action":{"type":"expire"}}]}

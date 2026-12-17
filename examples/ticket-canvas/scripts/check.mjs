@@ -37,6 +37,7 @@ for (const f of pages) {
   if (/["']NEW["']\s*,\s*["']TRIAGED["']/.test(text)) fail(where, "lists statuses itself; use statuses or nextStatuses()");
   if (/["']?id["']?\s*:\s*["'][AB]-\d+["']/.test(text)) fail(where, "embeds ticket data; load ../fixtures.json");
   if (/\?\?\s*0\b|\|\|\s*0\b|\?\?\s*(""|'')|\|\|\s*(""|'')/.test(text)) fail(where, 'defaults a missing value; show "not recorded"');
+  if (/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write/.test(text)) fail(where, "builds markup from data; use textContent or createElement");
   if (!/Simulation/.test(text)) fail(where, "must show the Simulation badge");
   if (!/<meta\s+name=["']decision["']\s+content=["'][^"']+["']/.test(text)) fail(where, 'needs <meta name="decision" content="...">');
 }

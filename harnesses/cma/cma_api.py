@@ -8,6 +8,11 @@ import json
 import os
 
 import boto3
+
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[2] / "src"))
+from agentpub.net import urlopen_https  # noqa: E402
 from botocore.auth import SigV4Auth
 from botocore.awsrequest import AWSRequest
 import urllib.error
@@ -25,7 +30,7 @@ def call(method: str, route: str, body: dict | None = None) -> dict:
     SigV4Auth(boto3.Session().get_credentials().get_frozen_credentials(), "bedrock", REGION).add_auth(req)
     r = urllib.request.Request(url, data=data, method=method, headers=dict(req.headers))
     try:
-        with urllib.request.urlopen(r, timeout=60) as resp:
+        with urlopen_https(r, timeout=60) as resp:
             raw = resp.read()
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"{method} {route}: HTTP {e.code} {e.read().decode()[:500]}") from None

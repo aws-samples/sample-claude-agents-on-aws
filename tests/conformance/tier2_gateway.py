@@ -16,6 +16,9 @@ import time
 import urllib.error
 import urllib.request
 
+import sys as _sys
+_sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2] / "src"))
+from agentpub.net import urlopen_https  # noqa: E402
 from common import OUT, Report, ensure_personas, new_session_id, token
 
 GW = OUT["gatewayUrl"].rstrip("/")
@@ -31,7 +34,7 @@ def post(path: str, tok: str, body: dict, session: str | None = None, timeout: i
         headers["X-Amzn-Bedrock-AgentCore-Runtime-Session-Id"] = session
     req = urllib.request.Request(f"{GW}{path}", data=json.dumps(body).encode(), headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urlopen_https(req, timeout=timeout) as r:
             return r.status, r.read().decode()
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode()
@@ -137,7 +140,7 @@ def main(skip_turns: bool, skip_rl: bool) -> int:
             time.sleep(5)
             url = OUT["siteUrl"].rstrip("/") + builds[-1]["url"] + "src/pages.json"
             try:
-                with urllib.request.urlopen(url, timeout=30) as resp:
+                with urlopen_https(url, timeout=30) as resp:
                     r.check("the preview is served by CloudFront", resp.status == 200, f"HTTP {resp.status}, {resp.headers.get('Content-Type')}")
             except urllib.error.HTTPError as e:
                 r.check("the preview is served by CloudFront", False, f"HTTP {e.code}")

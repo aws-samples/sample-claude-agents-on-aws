@@ -41,3 +41,10 @@ def test_synthetic_flag_required(tmp_path):
     text = (d / "fixtures.json").read_text().replace('"synthetic": true', '"synthetic": false')
     (d / "fixtures.json").write_text(text)
     assert "must be marked synthetic" in run_check(d).stderr
+
+
+def test_innerhtml_is_rejected(tmp_path):
+    d = project(tmp_path)
+    page = (d / "src" / "sla-overview.html").read_text().replace("const body = document.querySelector", 'document.body.innerHTML = "x"; const body = document.querySelector')
+    (d / "src" / "sla-overview.html").write_text(page)
+    assert "builds markup from data" in run_check(d).stderr

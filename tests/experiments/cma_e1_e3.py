@@ -170,6 +170,6 @@ def e3():
 if __name__ == "__main__":
     wanted = [a for a in sys.argv[1:] if a in ("e1", "e2", "e3")] or ["e1", "e2", "e3"]
     for name in wanted:
-        globals()[name]()
+        {"e1": e1, "e2": e2, "e3": e3}[name]()
     (ROOT / ".deploy" / "results-e1-e3.json").write_text(json.dumps(results, indent=1))
     print("\nresults written to .deploy/results-e1-e3.json")

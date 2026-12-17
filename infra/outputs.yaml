@@ -13,11 +13,51 @@ Parameters:
     Description: Name prefix for every resource in this sample.
 
 Resources:
+  LogBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      # Access logs for the sessions and site buckets and for CloudFront. CloudFront standard logs need ACLs enabled.
+      BucketEncryption:
+        ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerPreferred}]
+      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - {Id: expire-logs, Status: Enabled, ExpirationInDays: 30, NoncurrentVersionExpiration: {NoncurrentDays: 1}}
+      Tags: [{Key: project, Value: !Ref Prefix}]
+
+  LogBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref LogBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: S3ServerAccessLogs
+            Effect: Allow
+            Principal: {Service: logging.s3.amazonaws.com}
+            Action: s3:PutObject
+            Resource: !Sub "${LogBucket.Arn}/s3/*"
+            Condition: {StringEquals: {"aws:SourceAccount": !Ref AWS::AccountId}}
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!GetAtt LogBucket.Arn, !Sub "${LogBucket.Arn}/*"]
+            Condition: {Bool: {aws:SecureTransport: "false"}}
+
   SessionsBucket:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Sub "${Prefix}-sessions-${AWS::AccountId}-${AWS::Region}"
       VersioningConfiguration: {Status: Enabled}
+      LoggingConfiguration: {DestinationBucketName: !Ref LogBucket, LogFilePrefix: s3/sessions/}
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
@@ -42,6 +82,11 @@ Resources:
   SiteBucket:
     Type: AWS::S3::Bucket
     Properties:
+      VersioningConfiguration: {Status: Enabled}
+      LoggingConfiguration: {DestinationBucketName: !Ref LogBucket, LogFilePrefix: s3/site/}
+      LifecycleConfiguration:
+        Rules:
+          - {Id: expire-old-versions, Status: Enabled, NoncurrentVersionExpiration: {NoncurrentDays: 7}}
       BucketEncryption:
         ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]
       PublicAccessBlockConfiguration:
@@ -94,6 +139,9 @@ Resources:
         Comment: !Sub "${Prefix} session outputs"
         DefaultRootObject: index.html
         HttpVersion: http2and3
+        Logging: {Bucket: !GetAtt LogBucket.DomainName, Prefix: cloudfront/}
+        # The default *.cloudfront.net certificate cannot set a minimum TLS version. Use your own domain and ACM
+        # certificate with MinimumProtocolVersion TLSv1.2_2021 in production (see docs/hardening.md).
         Origins:
           - Id: site
             DomainName: !GetAtt SiteBucket.RegionalDomainName
@@ -161,3 +209,4 @@ Outputs:
   SiteBucket: {Value: !Ref SiteBucket}
   DistributionId: {Value: !Ref Distribution}
   SiteUrl: {Value: !Sub "https://${Distribution.DomainName}/"}
+  LogBucket: {Value: !Ref LogBucket}

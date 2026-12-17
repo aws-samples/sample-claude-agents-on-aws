@@ -20,12 +20,20 @@
   const { tickets } = await (await fetch("../fixtures.json")).json();
   const rank = { breached: 0, "at risk": 1, ok: 2, "not recorded": 3 };
   const rows = tickets.filter((t) => t.status !== "CLOSED").sort((a, b) => rank[slaState(a)] - rank[slaState(b)]);
-  document.querySelector("tbody").innerHTML = rows.map((t) => {
+  const body = document.querySelector("tbody");
+  for (const t of rows) {
     const s = slaState(t);
     const resp = t.firstResponseHours == null ? "not recorded" : `${t.firstResponseHours} h`;
-    return `<tr><td>${t.id} ${t.title}</td><td>${t.priority} (target ${firstResponseTarget(t.priority)} h)</td>` +
-      `<td>${label(t.status)}</td><td>${resp}</td><td class="${s === "breached" ? "breached" : ""}">${s}</td></tr>`;
-  }).join("");
+    const tr = body.insertRow();
+    // textContent, never innerHTML: ticket text is data, not markup.
+    tr.insertCell().textContent = `${t.id} ${t.title}`;
+    tr.insertCell().textContent = `${t.priority} (target ${firstResponseTarget(t.priority)} h)`;
+    tr.insertCell().textContent = label(t.status);
+    tr.insertCell().textContent = resp;
+    const sla = tr.insertCell();
+    sla.textContent = s;
+    if (s === "breached") sla.className = "breached";
+  }
 </script>
 </body>
 </html>

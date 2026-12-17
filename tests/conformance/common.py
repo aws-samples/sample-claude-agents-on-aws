@@ -17,6 +17,10 @@ from pathlib import Path
 
 import boto3
 
+import sys as _sys
+_sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2] / "src"))
+from agentpub.net import urlopen_https  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / ".deploy"
 OUT = json.loads((DEPLOY / "outputs.json").read_text())
@@ -75,7 +79,7 @@ def invoke(runtime_arn: str, payload: dict, tok: str | None, session: str, timeo
         headers["Authorization"] = f"Bearer {tok}"
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urlopen_https(req, timeout=timeout) as r:
             body, code = r.read().decode(), r.status
     except urllib.error.HTTPError as e:
         body, code = e.read().decode(), e.code

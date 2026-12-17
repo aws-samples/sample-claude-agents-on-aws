@@ -33,7 +33,7 @@ MANIFEST = load(os.environ.get("AGENT_MANIFEST", "/opt/project/agent.yaml"))
 BUCKET = os.environ["OUTPUTS_BUCKET"]
 MODEL = os.environ.get("MODEL_ID") or MANIFEST.model
 WORKSPACE, OUTPUTS = Path("/mnt/workspace"), Path("/mnt/outputs")
-MCP_CONFIG = Path("/tmp/mcp-config.json")
+MCP_CONFIG = WORKSPACE / ".mcp-config.json"  # holds the server URL only; the token comes from the turn's environment
 SKILLS_HOME = Path("/home/agent/.claude/skills")
 SKIP_DIRS = {"node_modules", "dist", ".git"}
 
@@ -89,12 +89,15 @@ def run_turn(prompt: str, sid: str, task_id: int, token: str, profile: str):
     conv = str(uuid.uuid5(uuid.NAMESPACE_URL, sid))
     system_text = MANIFEST.path(MANIFEST.profile(profile).system_prompt).read_text().strip()
     claude_code.write_mcp_config(str(MCP_CONFIG), MANIFEST, profile, dict(os.environ))
-    cmd = claude_code.build_command(MANIFEST, profile, prompt, system_text, conv, first_turn=state["turns"] == 0,
+    cmd = claude_code.build_command(MANIFEST, profile, system_text, conv, first_turn=state["turns"] == 0,
                                     model=MODEL, mcp_config_path=str(MCP_CONFIG), environ=dict(os.environ))
     env = {**claude_code.command_env(dict(os.environ), token), "OUTPUTS_DIR": str(OUTPUTS)}
     last_sync = 0.0
     try:
-        p = subprocess.Popen(cmd, cwd=WORKSPACE / "project", env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+        p = subprocess.Popen(cmd, cwd=WORKSPACE / "project", env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosec B603 nosemgrep
+                             text=True, bufsize=1)  # argument list, no shell; profile and model come from the manifest
+        p.stdin.write(prompt)
+        p.stdin.close()
         for line in p.stdout:
             try:
                 e = json.loads(line)
@@ -191,5 +194,6 @@ if __name__ == "__main__":
     # Per-session workspace: the project is root-owned and read-only; src/ is writable and the rest is linked in.
     init = MANIFEST.root / "bin" / "init-workspace.sh"
     if init.exists():
-        subprocess.run(["bash", str(init), str(WORKSPACE / "project")], check=True, env={**os.environ, "PROJECT_DIR": str(MANIFEST.root)})
+        subprocess.run(["bash", str(init), str(WORKSPACE / "project")], check=True,  # nosec B603 B607 nosemgrep
+                        env={**os.environ, "PROJECT_DIR": str(MANIFEST.root)})
     app.run()
