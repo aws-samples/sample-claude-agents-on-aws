@@ -1,58 +1,67 @@
-# Claude agents on AWS: from a project folder to a service
+# Publish a Claude Code project as a multi-user service on AWS
 
-You built a use case with Claude Code: a system prompt, skills, tool scripts, MCP servers, an output canvas. It works on
-your laptop. This sample shows how to run that same folder, unchanged, for your team and then for customers, on Amazon
-Bedrock AgentCore, with two harnesses side by side.
+You built something useful with Claude Code: a system prompt, skills, scripts, an MCP server. It works on your laptop.
+This sample shows how to let your team use it, and then your customers, on Amazon Bedrock AgentCore, without rewriting
+the project.
 
-> **Status: early.** Both tiers and both harnesses have been deployed and tested once in a development account, and experiments
-> E1 to E7 have each run once. Results are in `docs/results/`. Small samples, single account, preview service. Not for production use.
+What you get:
 
-## The idea
+- **One file describes your project.** You add `agent.yaml`; the prompts, skills and scripts stay as they are. Inside a
+  running session, every project file has the same SHA-256 as the source, and the sample includes the check that proves it.
+- **Two ways to run it, from the same file.** Claude Code on AgentCore Runtime (the CLI you use locally) and Claude Managed
+  Agents for Amazon Bedrock (preview). The repository calls these two *harnesses*.
+- **Two levels of exposure.** Share with a team (signed-in users, one isolated session each), or publish to customers
+  (adds a gateway with rate limits, role policies, content checks and per-organization data).
+- **Tests and measurements.** A conformance suite you can run against your own deployment, and the results of ours in
+  `docs/results/`.
 
-One `agent.yaml` describes the project. Two adapters turn it into a running service.
+> **Status: early.** Everything here was deployed and tested once in a single development account. Small samples, one
+> Region, and a preview service for one of the two harnesses. It is a sample, not a production template.
+
+## Which harness to pick
 
 | | Claude Code on AgentCore Runtime | Claude Managed Agents (preview) |
 |---|---|---|
-| Agent loop | The Claude Code CLI, as on your laptop, in a per-session microVM | Run by the service; tools run in a per-session AgentCore container |
-| You write | A small entrypoint (provided, manifest-driven) | An agent definition per profile (generated from the manifest) |
-| Changing prompt, tool policy or skill | New image and runtime update (about 6 minutes, E4) | Agent update or S3 edit, next session (about 9 seconds, E2 and E3) |
-| Caller | Application or agent with the user's token | Backend with IAM role credentials |
-| End-user identity | Session pinned to the token's user | Session role; on-behalf-of is in private preview |
+| Agent loop | The Claude Code CLI, in a per-session microVM | Run by the service; tools run in a per-session container on your runtime |
+| You maintain | A container image with a small entrypoint (provided) | Agent definitions (generated from `agent.yaml`) and a tool runner image |
+| Change a prompt, tool permission or skill | Rebuild the image | Update the agent or edit a file in S3; about 9 seconds to the next session in our test |
+| Change a file in the project | Rebuild the image (5 to 6 minutes in our test) | Rebuild the image (5 to 6 minutes in our test) |
+| Who calls it | An application or agent with the user's OAuth token | A backend with IAM role credentials |
+| Who the agent acts as | The signed-in person | An IAM role; to act as the person, run data tools in your backend (`harnesses/cma/backend.py`) |
 | Status | Generally available | Preview |
 
-Two publish tiers, same project folder:
+On the same requests both produced the same kind of result with the same number of tool calls. See
+`docs/results/e4-e7-and-cma-gateway.md` for the numbers and their limits.
 
-- **Tier 1, share with a team:** runtime with a JWT authorizer, one isolated session per person, previews on S3 and CloudFront.
-- **Tier 2, customer-facing:** adds AgentCore Gateway with AWS WAF, per-user and per-organization rate limits, Cedar policies by
-  role with Amazon Bedrock Guardrails checks, and organization-scoped data tools.
+## What your project needs
 
-## Layout
+The folder runs unchanged when it publishes static output through a script, carries its own check, holds no secrets or
+absolute paths, and reaches its MCP servers over HTTP. `docs/porting-checklist.md` has the full list.
+`examples/ticket-canvas/` is a small project that meets it: a person asks for a support-ticket screen in plain language,
+and the agent writes one page from the project's rules, checks it and publishes a preview. All data is synthetic.
 
-```
-agent.yaml schema         schema/agent.schema.json
-src/agentpub/             manifest loader, Claude Code command builder, CMA agent builder
-harnesses/claude-code/    Dockerfile and entrypoint for AgentCore Runtime
-harnesses/cma/            tool runner Dockerfile, SigV4 client, agent setup and ask CLI
-examples/ticket-canvas/   a neutral example project (support-ticket screens, synthetic data)
-infra/  gateway/          CloudFormation stacks, deploy and destroy scripts; gateway script and Cedar policies
-examples/ticket-data-mcp/ organization-scoped example MCP server and its deploy script
-tests/unit/               offline tests; tests/conformance/ runs against a deployment
-skills/publish-to-aws/    draft Claude Code skill that prepares a project for publishing
-docs/                     deploy guide, architecture, experiments and results, hardening, porting checklist
-```
+## The two levels
+
+- **Tier 1, share with a team:** AgentCore Runtime with a JWT authorizer, one isolated session per person, previews on
+  Amazon S3 and Amazon CloudFront.
+- **Tier 2, publish to customers:** adds AgentCore Gateway with AWS WAF, per-user and per-organization rate limits, Cedar
+  policies by role with Amazon Bedrock Guardrails checks, and an example data server that scopes every call to the
+  caller's organization.
+
+`docs/architecture.md` explains how the pieces fit and how sessions are isolated.
 
 ## Deploy, test and clean up
 
-`docs/deploy.md` is the step-by-step guide: prerequisites, the local check, Tier 1, Tier 2, the Managed Agents harness, the
-conformance tests with their expected results, the experiments, clean up and costs. In short:
+`docs/deploy.md` is the step-by-step guide, with prerequisites, the expected result of each test, clean up and costs.
+In short:
 
 ```bash
 export AWS_REGION=<AWS_REGION>
 infra/deploy.sh                                           # Tier 1, Claude Code harness
-examples/ticket-data-mcp/deploy.sh                        # Tier 2: data MCP server
-uv run --with boto3 python gateway/gateway.py up          # Tier 2: gateway and policies
+examples/ticket-data-mcp/deploy.sh                        # Tier 2: data server
+uv run --with-requirements requirements-dev.txt python gateway/gateway.py up   # Tier 2: gateway and policies
 infra/deploy.sh --only claude-code-runtime                # point the runtime at the gateway
-infra/deploy.sh --only cma-base image-cma build-cma cma-runtime   # Managed Agents (download the bundle first, docs/cma-bundle.md)
+infra/deploy.sh --only cma-base image-cma build-cma cma-runtime   # Managed Agents (download the AWS bundle first, docs/cma-bundle.md)
 
 cd tests/conformance
 uv run --with-requirements ../../requirements-dev.txt python tier1_claude_code.py --turn
@@ -60,7 +69,7 @@ uv run --with-requirements ../../requirements-dev.txt python tier2_gateway.py
 uv run --with-requirements ../../requirements-dev.txt python tier2_cma.py
 cd ../..
 
-uv run --with boto3 python gateway/gateway.py down        # clean up, in this order
+uv run --with-requirements requirements-dev.txt python gateway/gateway.py down   # clean up, in this order
 examples/ticket-data-mcp/deploy.sh --delete
 infra/destroy.sh --yes                                    # then archive the Managed Agents agents in the console
 ```
@@ -72,16 +81,35 @@ Without AWS, the project's own check and the unit tests run on your laptop:
 uv run --with-requirements requirements-dev.txt pytest
 ```
 
+These steps create billable resources (runtimes, a gateway, an AWS WAF web ACL, CloudFront, ECR, CloudWatch Logs, S3).
+Use a development account and clean up when you are done.
+
+## Layout
+
+```
+schema/agent.schema.json  the agent.yaml format
+src/agentpub/             manifest loader; builders for the Claude Code command line and Managed Agents definitions
+harnesses/claude-code/    Dockerfile and entrypoint for AgentCore Runtime
+harnesses/cma/            Managed Agents: tool runner Dockerfile, API client, agent setup CLI, backend for custom tools
+examples/ticket-canvas/   the example project
+examples/ticket-data-mcp/ example data server (MCP) scoped by organization, and its deploy script
+infra/                    CloudFormation stacks, deploy and destroy scripts
+gateway/                  gateway script and Cedar policies (Tier 2)
+tests/                    unit tests (offline), conformance suite and experiments (against a deployment)
+docs/                     deploy guide, architecture, porting checklist, hardening notes, experiments and results
+skills/publish-to-aws/    outline of a Claude Code skill that prepares a project for publishing (not implemented yet)
+```
+
 ## Configuration
 
 Copy `.env.example` to `.env.local` (git-ignored) and fill in your account and Region. Tracked files use placeholders such
 as `<AWS_ACCOUNT_ID>` and `<AWS_REGION>` only. Run `scripts/scan-sensitive.sh` before every commit.
 
-## Costs and clean up
-
-Running this in your account creates billable resources (runtimes, gateway, AWS WAF, CloudFront, ECR, CloudWatch Logs, S3).
-Use a development account, and clean up with the steps in `docs/deploy.md` when you are done.
-
 ## Security
 
-See [CONTRIBUTING](CONTRIBUTING.md#security-issue-notifications). This sample is released under the MIT-0 License.
+`docs/hardening.md` lists what the sample does, what scanners still report and why, and what to add before production.
+To report a security issue, see [CONTRIBUTING](CONTRIBUTING.md#security-issue-notifications).
+
+## License
+
+This sample is released under the MIT-0 License. See [LICENSE](LICENSE).

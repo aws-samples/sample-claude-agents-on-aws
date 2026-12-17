@@ -6,8 +6,9 @@ tool runner bundle. This repository does not redistribute the bundle. You downlo
 
 ## Download
 
-1. Get `claude-managed-agents-tool-runner.zip` from the AWS documentation for Claude Managed Agents on Amazon Bedrock
-   AgentCore (the page that describes the tool runner for AgentCore Runtime). Use the version that matches your preview access.
+1. Get `claude-managed-agents-tool-runner.zip` from the prerequisites of
+   [Set up permissions and prerequisites for Claude Managed Agents](https://docs.aws.amazon.com/bedrock/latest/userguide/claude-managed-agents-bedrock-account-setup.html)
+   in the Amazon Bedrock User Guide.
 2. Unzip it so that the files sit under `harnesses/cma/bundle/tool-runner/`:
 
 ```
@@ -20,9 +21,6 @@ harnesses/cma/bundle/tool-runner/
 
 The zip unpacks into a folder named `tool-runner/`; move its contents up one level if you end up with `tool-runner/tool-runner/`.
 
-```
-```
-
 `harnesses/cma/bundle/` is in `.gitignore`. File names follow the bundle used when this sample was written; if your bundle
 differs, adjust `infra/build-image.sh` (the `cp` and `stage-mountpoint.py` lines) and the three `COPY --from=bundle` lines in
 `harnesses/cma/Dockerfile`.
@@ -34,8 +32,9 @@ export AWS_REGION=<AWS_REGION>
 infra/deploy.sh --only artifacts cma-base image-cma build-cma
 ```
 
-This creates the `<prefix>-image-cma` stack (ECR repository and CodeBuild project), stages a build context from the bundle and
-your project folder, and builds the image in CodeBuild. The image URI goes to `.deploy/images.json`.
+`cma-base` deploys AWS's account template without an image, which creates the roles and the ECR repository. `image-cma`
+creates a CodeBuild project that pushes to that repository, and `build-cma` stages a build context from the bundle and your
+project folder and builds the image. The image URI goes to `.deploy/images.json`.
 
 ## Deploy the account template (two phases)
 

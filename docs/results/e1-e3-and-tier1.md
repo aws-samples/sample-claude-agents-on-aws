@@ -28,8 +28,8 @@ MCP tools (Tier 2), not from shared files. The example's files suit a single-ten
 | E3: skill change in S3 | Pass. An edit to `SKILL.md` in the mounted S3 folder was quoted by the next session; no image build, 8.6 s |
 
 Both E2 changes and E3 needed no CodeBuild run and no CloudFormation update, which supports the claim that prompts, tool
-policies and skills change without redeploying the runtime. E4 (what does force an image build) is not run yet; per the
-documentation a change to files baked into the image does.
+policies and skills change without redeploying the runtime. A change to files baked into the image does need a build:
+see E4 in `e4-e7-and-cma-gateway.md`.
 
 ## Notes from deploying
 

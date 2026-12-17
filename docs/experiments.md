@@ -1,17 +1,18 @@
 # Experiments
 
-These questions decide how the two harnesses compare. Each has a pass signal. Results go in `docs/results/` with account IDs
-and ARNs masked. Status: E1 to E7 each run once (see `docs/results/`). E4 shows that code and data in the image still need a rebuild on both harnesses; E6 shows one Claude Code runtime can serve several profiles by role.
+Seven questions about how the two harnesses behave, each answered by a script you can rerun against your own deployment.
 
-| ID | Question | Method | Pass signal |
+| ID | Question | Method | Outcome |
 |---|---|---|---|
-| E1 | Does one AgentCore Runtime serve several Managed Agents? | Create three agents (build, answer, reviewer) with the same runtime ARN; run sessions concurrently | Three agents, one runtime, no stack update; each session in its own container and S3 prefix |
-| E2 | Does a prompt or tool-policy change need a deploy? | Change a system prompt and a permission policy; start a new session | Effect in the next session; zero image builds; time to effect recorded |
-| E3 | Does a skill change need a deploy? | Edit `SKILL.md` in the S3 mount | Same as E2 |
-| E4 | What forces an image build? | Change a project file, a script and an npm dependency in each harness | Table of change type against required action, per harness |
-| E5 | Is isolation real between agents on a shared runtime? | From one agent's shell, try to read another session's S3 prefix and write outside its own | Denied by `AgentCoreRuntimeSourceSid` scoping; record any gap |
-| E6 | Can Claude Code on Runtime serve several profiles from one runtime? | The entrypoint selects a profile from the manifest, limited by the token's role claim | One runtime serves N profiles; a role cannot select a profile outside its mapping |
-| E7 | How do the harnesses compare on the same requests? | Same request set on both; latency, tool calls, tokens, cost, check pass | One table per run |
+| E1 | Does one AgentCore Runtime serve several Managed Agents? | Three agents (build, answer, reviewer) with the same runtime ARN, sessions run concurrently | Yes. Separate containers per session, no stack update, no image build |
+| E2 | Does a prompt or tool-permission change need a deploy on Managed Agents? | Change a system prompt and a permission policy, start a new session | No. Next session followed the change, 9.3 s after the update |
+| E3 | Does a skill change need a deploy on Managed Agents? | Edit `SKILL.md` in the S3 mount | No. Next session saw it, 8.6 s |
+| E4 | What forces an image build? | Add a project file on each harness, rebuild, check new and existing sessions | A project file needs a build and a runtime update on both: 348 s (Claude Code) and 293 s (Managed Agents). Existing sessions kept the old version |
+| E5 | Are sessions isolated on a shared runtime? | IAM policy simulation of each runtime role with one session's ID, plus a mount listing inside a container | A session can write only its own S3 folder. A simulation, not a penetration test |
+| E6 | Can one Claude Code runtime serve several profiles? | Nine requests across three users and four profile names | Yes. Each role got only its mapped profiles; a user with no role got none |
+| E7 | How do the harnesses compare on the same requests? | Two requests, two runs each | Same tool-call counts and passing results. Build: 38 s (Claude Code), 50 to 67 s (Managed Agents). Question: 10 to 11 s and 9 s |
+
+Details are in `docs/results/`. The scripts are `tests/experiments/cma_e1_e3.py` and `tests/experiments/e4_e7.py`.
 
 Known limits to keep in mind (from the Claude Managed Agents documentation): tools run with the runtime's role, network and
 image, so agents on one runtime share them; subagents in one session share one tool runner and run one call at a time; the

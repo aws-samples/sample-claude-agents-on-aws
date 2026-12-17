@@ -59,7 +59,7 @@ Expected: 9 of 9 checks pass. The script creates test users in the Cognito pool 
 
 ```bash
 examples/ticket-data-mcp/deploy.sh                 # example MCP server; writes ticketMcpUrl
-uv run --with boto3 python gateway/gateway.py up   # gateway, targets, WAF, rate limits, Cedar policies; writes gatewayArn and gatewayUrl
+uv run --with-requirements requirements-dev.txt python gateway/gateway.py up   # gateway, targets, WAF, rate limits, Cedar policies; writes gatewayArn and gatewayUrl
 infra/deploy.sh --only claude-code-runtime         # point the runtime's data tools at the gateway
 ```
 
@@ -125,7 +125,7 @@ Agent replies are not printed by default. Set `AGENTPUB_SHOW_REPLIES=1` to see t
 Delete in this order. Each step is safe to run again.
 
 ```bash
-uv run --with boto3 python gateway/gateway.py down     # gateway, targets, policies, policy engine, rate limits, web ACL, role
+uv run --with-requirements requirements-dev.txt python gateway/gateway.py down     # gateway, targets, policies, policy engine, rate limits, web ACL, role
 examples/ticket-data-mcp/deploy.sh --delete            # the data MCP server
 infra/destroy.sh --yes                                 # runtimes, images, buckets (emptied first), Cognito pool, build bucket
 ```

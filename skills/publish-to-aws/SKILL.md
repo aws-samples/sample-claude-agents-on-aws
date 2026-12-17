@@ -3,7 +3,7 @@ name: publish-to-aws
 description: Prepare a Claude Code project folder to run as a shared or customer-facing service on AWS. Use when the user wants to share a project they built with Claude Code with a team or publish it to customers.
 ---
 
-Draft. Steps the finished skill will follow:
+This is an outline, not a working skill yet. The steps it will follow:
 
 1. Inspect the folder: prompts, skills, scripts, MCP configuration, output scripts.
 2. Apply `docs/porting-checklist.md`; report each unchecked item with the file that causes it.

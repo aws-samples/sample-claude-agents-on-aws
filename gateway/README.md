@@ -10,9 +10,9 @@ ticket data MCP server (`examples/ticket-data-mcp`):
 - a Cedar policy engine in ENFORCE mode with the policies in `policies/*.cedar.tmpl` (`<gateway-arn>` is filled in).
 
 ```bash
-uv run --with boto3 python gateway/gateway.py up --dry-run   # prints the planned calls, values masked, no AWS calls
-uv run --with boto3 python gateway/gateway.py up
-uv run --with boto3 python gateway/gateway.py down            # deletes what .deploy/gateway.json records, in reverse order
+uv run --with-requirements requirements-dev.txt python gateway/gateway.py up --dry-run   # prints the planned calls, values masked, no AWS calls
+uv run --with-requirements requirements-dev.txt python gateway/gateway.py up
+uv run --with-requirements requirements-dev.txt python gateway/gateway.py down            # deletes what .deploy/gateway.json records, in reverse order
 ```
 
 `up` writes `gatewayArn` and `gatewayUrl` back into `.deploy/outputs.json`; `down` clears them. Configuration is `.deploy/outputs.json` (written by `infra/deploy.sh`), with `GATEWAY_<KEY>` environment overrides
@@ -38,5 +38,6 @@ Comment lines in the templates are removed before the statements are sent.
 Restricting the runtime to gateway traffic with `allowedWorkloadConfiguration` refused calls that pass the user's token
 through, so the runtime also accepts a direct call with a valid token.
 
-Not verified on AWS from this repository. The API shapes follow a working prototype; the items marked `TODO(verify)` in
-`gateway.py` need a check against the current API reference.
+Deployed and tested once in a development account (`docs/results/tier2-gateway.md`). The AgentCore Gateway, Policy and
+rate-limit APIs are recent; the two calls marked `TODO(verify)` in `gateway.py` worked in that test but were not checked
+against the API reference.

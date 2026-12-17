@@ -2,7 +2,7 @@
 
 The commands are in `docs/deploy.md`, section 6. In short, delete in this order:
 
-1. `uv run --with boto3 python gateway/gateway.py down`: the gateway, its targets, policies, policy engine, rate limits, web ACL and role.
+1. `uv run --with-requirements requirements-dev.txt python gateway/gateway.py down`: the gateway, its targets, policies, policy engine, rate limits, web ACL and role.
 2. `examples/ticket-data-mcp/deploy.sh --delete`: the example data MCP server.
 3. `infra/destroy.sh --yes`: the Managed Agents runtime stack, both image stacks (ECR images deleted first), the Claude Code
    runtime, the outputs stack (sessions, site and log buckets emptied first), the Cognito pool and the artifacts bucket.

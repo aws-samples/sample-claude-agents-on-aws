@@ -32,7 +32,7 @@ A profile is a named agent configuration (system prompt, tool allow and deny lis
 maps the token's role claim to the profiles a caller may use. The Claude Code entrypoint enforces this per request; for
 Managed Agents your backend applies the same mapping before it creates a session.
 
-## Not covered yet
+## Where to go next
 
-Infrastructure templates, the gateway script and the conformance suite are being ported; see `infra/README.md`,
-`gateway/README.md` and `tests/conformance/README.md`.
+`docs/deploy.md` deploys and tests each part. `infra/README.md` lists the stacks, `gateway/README.md` the gateway and its
+policies, and `docs/hardening.md` what to add before production.
