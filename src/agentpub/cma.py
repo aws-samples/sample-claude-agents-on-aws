@@ -4,6 +4,8 @@ from __future__ import annotations
 from .manifest import Manifest
 
 # Claude Code tool name -> CMA built-in tool name
+# Reference files live under the skills folder: the tool runner role may read that folder and no other shared prefix.
+REF_PREFIX = "skills/project-ref/"
 BUILTIN = {"Bash": "bash", "Read": "read", "Write": "write", "Edit": "edit", "Glob": "glob", "Grep": "grep"}
 
 
@@ -36,7 +38,7 @@ def agent_body(manifest: Manifest, profile_name: str, *, role_arn: str, system_t
     return body
 
 
-def read_only_resources(manifest: Manifest, profile_name: str, *, bucket: str, region: str, prefix: str = "project-ref/",
+def read_only_resources(manifest: Manifest, profile_name: str, *, bucket: str, region: str, prefix: str = REF_PREFIX,
                         workdir: str = "/mnt/workspace/project") -> list[dict]:
     """A profile without bash cannot run a setup script, and its read tool reaches only the working directory,
     so the project files it needs are copied into that directory as session resources (at most 20 per session)."""

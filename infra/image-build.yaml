@@ -22,6 +22,15 @@ Parameters:
     Type: String
     Default: examples/ticket-canvas
     Description: Project folder passed to the Dockerfile as build argument PROJECT_DIR (relative to the repository root).
+  ExistingRepositoryName:
+    Type: String
+    Default: ""
+    Description: >-
+      Push to this existing ECR repository instead of creating one. The Claude Managed Agents account template creates
+      its own repository, and its runtime must pull the image from there.
+
+Conditions:
+  CreateRepo: !Equals [!Ref ExistingRepositoryName, ""]
 
 Mappings:
   Harnesses:
@@ -31,6 +40,7 @@ Mappings:
 Resources:
   Repository:
     Type: AWS::ECR::Repository
+    Condition: CreateRepo
     Properties:
       RepositoryName: !Sub "${Prefix}-${Harness}"
       ImageScanningConfiguration: {ScanOnPush: true}
@@ -63,7 +73,9 @@ Resources:
               - Effect: Allow
                 Action: [ecr:BatchCheckLayerAvailability, ecr:CompleteLayerUpload, ecr:InitiateLayerUpload,
                          ecr:PutImage, ecr:UploadLayerPart, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
-                Resource: !GetAtt Repository.Arn
+                Resource: !Sub
+                  - "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepoName}"
+                  - {RepoName: !If [CreateRepo, !Sub "${Prefix}-${Harness}", !Ref ExistingRepositoryName]}
 
   Build:
     Type: AWS::CodeBuild::Project
@@ -81,7 +93,7 @@ Resources:
           - {Name: HARNESS, Value: !Ref Harness}
           - {Name: DOCKERFILE, Value: !FindInMap [Harnesses, !Ref Harness, Dockerfile]}
           - {Name: PROJECT_DIR, Value: !Ref ProjectDir}
-          - {Name: REPO_URI, Value: !GetAtt Repository.RepositoryUri}
+          - {Name: REPO_URI, Value: !Sub ["${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}/${RepoName}", {RepoName: !If [CreateRepo, !Sub "${Prefix}-${Harness}", !Ref ExistingRepositoryName]}]}
       Source:
         Type: NO_SOURCE
         BuildSpec: |
@@ -99,7 +111,7 @@ Resources:
       Tags: [{Key: project, Value: !Ref Prefix}]
 
 Outputs:
-  RepositoryUri: {Value: !GetAtt Repository.RepositoryUri}
-  RepositoryArn: {Value: !GetAtt Repository.Arn}
-  RepositoryName: {Value: !Ref Repository}
+  RepositoryUri: {Value: !Sub ["${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}/${RepoName}", {RepoName: !If [CreateRepo, !Sub "${Prefix}-${Harness}", !Ref ExistingRepositoryName]}]}
+  RepositoryArn: {Value: !Sub ["arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepoName}", {RepoName: !If [CreateRepo, !Sub "${Prefix}-${Harness}", !Ref ExistingRepositoryName]}]}
+  RepositoryName: {Value: !If [CreateRepo, !Sub "${Prefix}-${Harness}", !Ref ExistingRepositoryName]}
   ProjectName: {Value: !Ref Build}

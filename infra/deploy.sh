@@ -2,14 +2,14 @@
 # Deploy the stacks in order and write .deploy/outputs.json (git-ignored).
 # Usage: infra/deploy.sh [--only STEP...] [--skip STEP...] [--image-tag TAG]
 # Steps, in order: artifacts identity outputs image-claude-code build-claude-code claude-code-runtime
-#                  image-cma build-cma cma-runtime
-# Default: every step except the three CMA steps (image-cma build-cma cma-runtime), which need the downloaded
+#                  cma-base image-cma build-cma cma-runtime
+# Default: every step except the four CMA steps (cma-base image-cma build-cma cma-runtime), which need the downloaded
 # tool runner bundle (docs/cma-bundle.md). Include them by naming them with --only.
 # Env: AWS_REGION (required), AWS_PROFILE, PREFIX (default agentpub), PROJECT_DIR, MODEL_ID, TICKET_MCP_URL,
 #      IMAGE_TAG, CMA_RUNTIME_ARN_KEY / CMA_SESSION_ROLE_ARN_KEY (output names in the CMA template).
 set -euo pipefail
 
-STEPS="artifacts identity outputs image-claude-code build-claude-code claude-code-runtime image-cma build-cma cma-runtime"
+STEPS="artifacts identity outputs image-claude-code build-claude-code claude-code-runtime cma-base image-cma build-cma cma-runtime"
 ONLY="" SKIP="" TAG="${IMAGE_TAG:-}"
 MODE=""
 while [ $# -gt 0 ]; do
@@ -37,7 +37,7 @@ check_steps $STEPS
 cd "$ROOT"
 
 # The CMA steps run only when named with --only, because they need the downloaded bundle.
-if [ -z "$ONLY" ]; then SKIP="$SKIP image-cma build-cma cma-runtime"; fi
+if [ -z "$ONLY" ]; then SKIP="$SKIP cma-base image-cma build-cma cma-runtime"; fi
 
 PROJECT_DIR="${PROJECT_DIR:-examples/ticket-canvas}"
 MODEL_ID="${MODEL_ID:-us.anthropic.claude-sonnet-5-5}"
@@ -62,10 +62,33 @@ if step_selected outputs; then
   cfn_deploy "$S_OUT" infra/outputs.yaml --parameter-overrides "Prefix=$PREFIX"
 fi
 
+CMA_TEMPLATE=harnesses/cma/bundle/tool-runner/cma-account.yaml
+cma_deploy() {  # $1 = image URI ("" creates only the roles and repository)
+  [ -f "$CMA_TEMPLATE" ] || { echo "Missing $CMA_TEMPLATE. See docs/cma-bundle.md." >&2; exit 1; }
+  # The template is large, so it is uploaded through the artifacts bucket (--s3-bucket).
+  cfn_deploy "$S_CMA" "$CMA_TEMPLATE" --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \
+    --s3-bucket "$(out "$S_ART" Bucket)" --s3-prefix cfn-templates --parameter-overrides \
+    "S3Bucket=$(out "$S_OUT" SessionsBucket)" "ImageUri=$1" "GatewayArn=$(json_get "$OUTPUTS_JSON" gatewayArn)" \
+    "RepositoryName=$PREFIX-cma-tool-runner" "RuntimeName=${PREFIX}_cma_tool_runner" \
+    "SessionRoleName=$PREFIX-ClaudeManagedAgentsSessionRole"
+}
+
+# The CMA template creates its own ECR repository and the runtime must pull from it, so the order is:
+# cma-base (roles and repository, no runtime), image-cma (CodeBuild pushes into that repository), build-cma, cma-runtime.
+if step_selected cma-base; then
+  CUR=""
+  if stack_exists "$S_CMA"; then CUR=$(aws cloudformation describe-stacks --stack-name "$S_CMA" \
+    --query "Stacks[0].Parameters[?ParameterKey=='ImageUri'].ParameterValue | [0]" --output text); [ "$CUR" = None ] && CUR=""; fi
+  cma_deploy "$CUR"
+fi
+
 for H in claude-code cma; do
   if step_selected "image-$H"; then
+    EXISTING=""
+    if [ "$H" = cma ]; then EXISTING=$(out "$S_CMA" RepositoryUri); EXISTING="${EXISTING##*/}"; fi
     cfn_deploy "$(stack_name "image-$H")" infra/image-build.yaml --capabilities CAPABILITY_IAM \
-      --parameter-overrides "Prefix=$PREFIX" "Harness=$H" "ArtifactBucket=$(out "$S_ART" Bucket)" "ProjectDir=$PROJECT_DIR"
+      --parameter-overrides "Prefix=$PREFIX" "Harness=$H" "ArtifactBucket=$(out "$S_ART" Bucket)" "ProjectDir=$PROJECT_DIR" \
+      "ExistingRepositoryName=$EXISTING"
   fi
   if step_selected "build-$H"; then
     bash "$ROOT/infra/build-image.sh" "$H" "$TAG"
@@ -83,14 +106,9 @@ if step_selected claude-code-runtime; then
 fi
 
 if step_selected cma-runtime; then
-  TEMPLATE=harnesses/cma/bundle/tool-runner/cma-account.yaml
-  [ -f "$TEMPLATE" ] || { echo "Missing $TEMPLATE. See docs/cma-bundle.md." >&2; exit 1; }
   IMG=$(json_get "$IMAGES_JSON" cma)
   [ -n "$IMG" ] || { echo "No cma image recorded. Run the build-cma step first." >&2; exit 1; }
-  # The template is large, so it is uploaded through the artifacts bucket (--s3-bucket).
-  cfn_deploy "$S_CMA" "$TEMPLATE" --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \
-    --s3-bucket "$(out "$S_ART" Bucket)" --s3-prefix cfn-templates --parameter-overrides \
-    "S3Bucket=$(out "$S_OUT" SessionsBucket)" "ImageUri=$IMG" "GatewayArn=$(json_get "$OUTPUTS_JSON" gatewayArn)"
+  cma_deploy "$IMG"
 fi
 
 # outputs.json: values this script owns are re-read from the stacks; gatewayArn, gatewayUrl and ticketMcpUrl are

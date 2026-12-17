@@ -1,7 +1,7 @@
 # Experiments
 
 These questions decide how the two harnesses compare. Each has a pass signal. Results go in `docs/results/` with account IDs
-and ARNs masked. Status: **none run yet**.
+and ARNs masked. Status: E1 to E3 run once (all pass; see `docs/results/e1-e3-and-tier1.md`). E4 to E7 not run yet.
 
 | ID | Question | Method | Pass signal |
 |---|---|---|---|

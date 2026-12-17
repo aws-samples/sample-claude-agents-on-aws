@@ -4,9 +4,9 @@ You built a use case with Claude Code: a system prompt, skills, tool scripts, MC
 your laptop. This sample shows how to run that same folder, unchanged, for your team and then for customers, on Amazon
 Bedrock AgentCore, with two harnesses side by side.
 
-> **Status: early scaffold.** The manifest, both adapters, the example project and the unit tests exist and pass.
-> Infrastructure, the gateway tier and the conformance suite are being ported from a working prototype
-> (see `docs/experiments.md` for what is still to be measured). Nothing here has been deployed from this repository yet. Not for production use.
+> **Status: early.** Tier 1 (both harnesses) has been deployed and tested once in a development account; results are in
+> `docs/results/`. The gateway tier (Tier 2) is ported but not yet deployed or tested, and the conformance suite covers Tier 1 only.
+> Experiments E4 to E7 are not run yet (`docs/experiments.md`). Not for production use.
 
 ## The idea
 

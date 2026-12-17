@@ -55,7 +55,7 @@ def setup(project: str) -> None:
     state.setdefault("agents", {})
     for name, p in m.profiles.items():
         for rel in p.files:  # files a read-only profile copies into its working directory
-            s3.upload_file(str(m.path(rel)), bucket, "project-ref/" + rel.replace(".github/", "github/"))
+            s3.upload_file(str(m.path(rel)), bucket, cma.REF_PREFIX + rel.replace(".github/", "github/"))
         body = cma.agent_body(m, name, role_arn=role, system_text=m.path(p.system_prompt).read_text().strip(),
                               gateway_arn=gateway, skills_s3_uri=f"s3://{bucket}/skills/", region=REGION)
         agent = upsert(state["agents"].get(name, {}).get("id"), body)

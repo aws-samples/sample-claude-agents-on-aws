@@ -18,6 +18,11 @@ harnesses/cma/bundle/tool-runner/
   LICENSE, NOTICE, THIRD-PARTY-NOTICES
 ```
 
+The zip unpacks into a folder named `tool-runner/`; move its contents up one level if you end up with `tool-runner/tool-runner/`.
+
+```
+```
+
 `harnesses/cma/bundle/` is in `.gitignore`. File names follow the bundle used when this sample was written; if your bundle
 differs, adjust `infra/build-image.sh` (the `cp` and `stage-mountpoint.py` lines) and the three `COPY --from=bundle` lines in
 `harnesses/cma/Dockerfile`.
@@ -26,13 +31,17 @@ differs, adjust `infra/build-image.sh` (the `cp` and `stage-mountpoint.py` lines
 
 ```bash
 export AWS_REGION=<AWS_REGION>
-infra/deploy.sh --only artifacts image-cma build-cma
+infra/deploy.sh --only artifacts cma-base image-cma build-cma
 ```
 
 This creates the `<prefix>-image-cma` stack (ECR repository and CodeBuild project), stages a build context from the bundle and
 your project folder, and builds the image in CodeBuild. The image URI goes to `.deploy/images.json`.
 
-## Deploy the account template
+## Deploy the account template (two phases)
+
+The template creates its own ECR repository and the runtime must pull from it. `cma-base` deploys the template with no image
+(roles and repository only). `image-cma` then points CodeBuild at that repository, `build-cma` pushes the image, and
+`cma-runtime` deploys the template again with the image URI, which creates the runtime.
 
 `infra/deploy.sh --only cma-runtime` deploys `harnesses/cma/bundle/tool-runner/cma-account.yaml` as stack `<prefix>-cma-runtime`
 with `CAPABILITY_IAM` and `CAPABILITY_NAMED_IAM`. It passes these parameters:
@@ -40,7 +49,7 @@ with `CAPABILITY_IAM` and `CAPABILITY_NAMED_IAM`. It passes these parameters:
 | Parameter | Value |
 |---|---|
 | `S3Bucket` | Sessions bucket from the `outputs` stack (`sessionsBucket` in `.deploy/outputs.json`) |
-| `ImageUri` | The CMA image URI from `.deploy/images.json` |
+| `ImageUri` | Empty for `cma-base`; the CMA image URI from `.deploy/images.json` for `cma-runtime` |
 | `GatewayArn` | `gatewayArn` from `.deploy/outputs.json`; empty when you have no gateway (Tier 1) |
 
 Check the parameter names and the output names against your copy of `cma-account.yaml` before you deploy; this sample does not

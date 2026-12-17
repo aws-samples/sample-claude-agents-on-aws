@@ -3,7 +3,7 @@
 CloudFormation stacks for the sample, deployed with `aws cloudformation deploy`. Every resource name derives from one
 `Prefix` (default `agentpub`); region and account come from your CLI configuration and pseudo parameters, never from the files.
 
-Nothing here has been deployed from this repository yet. Validate offline with `uvx cfn-lint infra/*.yaml`.
+Deployed and tested once in a development account (see `docs/results/`). Validate offline with `uvx cfn-lint infra/*.yaml`.
 `AWS::BedrockAgentCore::Runtime` is a recent resource type; check cfn-lint output again after upgrading it.
 
 ## Stacks
@@ -17,7 +17,7 @@ Stack names are `<prefix>-<step>`.
 | `outputs` | `outputs.yaml` | Sessions bucket (versioned, private, SSE, TLS only), site bucket, CloudFront with origin access control serving `/outputs/*`, and a function that sets `Content-Type` from the file extension |
 | `image-claude-code`, `image-cma` | `image-build.yaml` (one stack per harness) | ECR repository `<prefix>-<harness>` and an ARM CodeBuild project that builds the harness Dockerfile. Parameters `Harness` (`claude-code` or `cma`) and `ProjectDir` (build argument `PROJECT_DIR`) |
 | `claude-code-runtime` | `claude-code-runtime.yaml` | AgentCore Runtime (JWT authorizer, `Authorization` header allowlist, platform version V2, idle timeout 900 s) and its execution role, with S3 access limited to `outputs/${aws:AgentCoreRuntimeSourceSid}/*` |
-| `cma-runtime` | `harnesses/cma/bundle/tool-runner/cma-account.yaml` | AWS's account template, downloaded by you. See `docs/cma-bundle.md` |
+| `cma-runtime` (steps `cma-base`, then `image-cma`, `build-cma`, `cma-runtime`) | `harnesses/cma/bundle/tool-runner/cma-account.yaml` | AWS's account template, downloaded by you. It creates its own ECR repository, so it is deployed first without an image, the `image-cma` stack then pushes into that repository, and the second deploy adds the runtime. See `docs/cma-bundle.md` |
 
 The image repositories are separate stacks because a runtime needs an image when it is created.
 
@@ -31,13 +31,13 @@ infra/deploy.sh                       # all Claude Code steps
 ```
 
 Deploy order and steps: `artifacts`, `identity`, `outputs`, `image-claude-code`, `build-claude-code`, `claude-code-runtime`,
-`image-cma`, `build-cma`, `cma-runtime`. The three CMA steps run only when named with `--only`.
+`cma-base`, `image-cma`, `build-cma`, `cma-runtime`. The four CMA steps run only when named with `--only`.
 
 ```bash
 infra/deploy.sh --only identity outputs               # just these steps
 infra/deploy.sh --skip identity                       # everything except identity
 infra/deploy.sh --only claude-code-runtime --image-tag v2
-infra/deploy.sh --only artifacts image-cma build-cma cma-runtime
+infra/deploy.sh --only artifacts cma-base image-cma build-cma cma-runtime
 infra/build-image.sh claude-code v3                   # build one image by hand
 ```
 
