@@ -1,0 +1,5 @@
+# Reviewed exceptions for `trivy config`. Each entry has a reason.
+# DS-0002 (image user root), harnesses/cma/Dockerfile only: the AWS Claude Managed Agents tool runner starts as root to
+# mount the session's S3 folders, sets no_new_privs, and drops to uid 65534 for every tool call (--tool-user=65534:65534).
+# This follows AWS's own Dockerfile.s3-mounts in the tool runner bundle. The Claude Code image runs as a non-root user.
+DS-0002

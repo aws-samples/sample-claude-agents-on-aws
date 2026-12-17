@@ -23,7 +23,8 @@ COPY --from=bundle --chmod=644 mountpoint/libfuse.so.2 /usr/lib/aarch64-linux-gn
 
 # The project, owned by root; tools run as nobody (65534), so a session can read the model files but not edit them.
 COPY ${PROJECT_DIR}/ /opt/project/
-RUN cd /opt/project && chmod -R a+rX . && chmod 755 bin/*.sh 2>/dev/null; \
+WORKDIR /opt/project
+RUN chmod -R a+rX . && chmod 755 bin/*.sh 2>/dev/null; \
     if [ -f package.json ]; then npm ci --no-audit --no-fund; fi; \
     node scripts/check.mjs
 RUN mkdir -p /mnt/workspace /workspace && chown 65534:65534 /mnt/workspace /workspace

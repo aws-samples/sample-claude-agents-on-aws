@@ -19,7 +19,8 @@ COPY src/agentpub /opt/agent/agentpub
 
 # The project folder, owned by root: the agent can read it but not change it. The project's own check must pass at build time.
 COPY ${PROJECT_DIR}/ /opt/project/
-RUN cd /opt/project && chmod -R a+rX . && chmod 755 bin/*.sh 2>/dev/null; \
+WORKDIR /opt/project
+RUN chmod -R a+rX . && chmod 755 bin/*.sh 2>/dev/null; \
     if [ -f package.json ]; then npm ci --no-audit --no-fund; fi; \
     node scripts/check.mjs
 
@@ -27,9 +28,10 @@ RUN useradd -m -u 10001 agent && mkdir -p /mnt/workspace /mnt/outputs /home/agen
  && chown agent /mnt/workspace /mnt/outputs
 COPY --chown=root:root ${PROJECT_DIR}/skills/ /home/agent/.claude/skills/
 COPY harnesses/claude-code/app.py /opt/agent/app.py
-# Manifest of every project file's SHA-256, so a session can prove it runs the same files.
-RUN cd /opt/project && find . -type f -not -path './node_modules/*' | sort | xargs sha256sum > /opt/agent/files.sha256
+# Manifest of every project file's SHA-256, so a session can prove it runs the same files (still in /opt/project).
+RUN find . -type f -not -path './node_modules/*' | sort | xargs sha256sum > /opt/agent/files.sha256
 
 ENV PYTHONPATH=/opt/agent AGENT_MANIFEST=/opt/project/agent.yaml
+WORKDIR /mnt/workspace
 USER agent
 CMD ["python", "/opt/agent/app.py"]
