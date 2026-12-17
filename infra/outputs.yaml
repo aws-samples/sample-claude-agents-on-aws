@@ -1,0 +1,163 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Session outputs: a private versioned sessions bucket and a CloudFront distribution (origin access control)
+  that serves /outputs/* from it, plus a site bucket for the default path. A CloudFront Function sets Content-Type
+  from the file extension, because files written through an S3 mount carry none.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: agentpub
+    AllowedPattern: "^[a-z][a-z0-9]{1,14}$"
+    ConstraintDescription: Lowercase letters and digits, 2 to 15 characters, starting with a letter.
+    Description: Name prefix for every resource in this sample.
+
+Resources:
+  SessionsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${Prefix}-sessions-${AWS::AccountId}-${AWS::Region}"
+      VersioningConfiguration: {Status: Enabled}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+            BucketKeyEnabled: true
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      LifecycleConfiguration:
+        Rules:
+          - Id: abort-multipart
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+          - Id: expire-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: {NoncurrentDays: 7}
+      Tags: [{Key: project, Value: !Ref Prefix}]
+
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      Tags: [{Key: project, Value: !Ref Prefix}]
+
+  Oac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${Prefix}-oac-${AWS::Region}"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  ContentTypeFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "${Prefix}-content-type-${AWS::Region}"
+      AutoPublish: true
+      FunctionConfig: {Comment: Content type from the file extension for session outputs, Runtime: cloudfront-js-2.0}
+      FunctionCode: |
+        var TYPES = {
+          html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8",
+          css: "text/css; charset=utf-8", json: "application/json", svg: "image/svg+xml", png: "image/png",
+          jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", ico: "image/x-icon", woff2: "font/woff2",
+          jsx: "text/plain; charset=utf-8", txt: "text/plain; charset=utf-8", md: "text/plain; charset=utf-8",
+          csv: "text/csv; charset=utf-8", map: "application/json"
+        };
+        function handler(event) {
+          var res = event.response, m = event.request.uri.match(/\.([A-Za-z0-9]+)$/);
+          var type = m ? TYPES[m[1].toLowerCase()] : null;
+          if (res.statusCode === 200 && type) {
+            res.headers["content-type"] = { value: type };
+            res.headers["x-content-type-options"] = { value: "nosniff" };
+          }
+          return res;
+        }
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub "${Prefix} session outputs"
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        Origins:
+          - Id: site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt Oac.Id
+            S3OriginConfig: {OriginAccessIdentity: ""}
+          - Id: sessions
+            DomainName: !GetAtt SessionsBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt Oac.Id
+            S3OriginConfig: {OriginAccessIdentity: ""}
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad   # CachingDisabled
+        CacheBehaviors:
+          - PathPattern: /outputs/*
+            TargetOriginId: sessions
+            ViewerProtocolPolicy: redirect-to-https
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad   # CachingDisabled: a build appears file by file
+            FunctionAssociations:
+              - EventType: viewer-response
+                FunctionARN: !GetAtt ContentTypeFunction.FunctionMetadata.FunctionARN
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: CloudFrontRead
+            Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub "${SiteBucket.Arn}/*"
+            Condition: {StringEquals: {"AWS:SourceArn": !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}"}}
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!GetAtt SiteBucket.Arn, !Sub "${SiteBucket.Arn}/*"]
+            Condition: {Bool: {aws:SecureTransport: "false"}}
+
+  SessionsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SessionsBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: CloudFrontReadOutputsOnly
+            Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub "${SessionsBucket.Arn}/outputs/*"
+            Condition: {StringEquals: {"AWS:SourceArn": !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}"}}
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!GetAtt SessionsBucket.Arn, !Sub "${SessionsBucket.Arn}/*"]
+            Condition: {Bool: {aws:SecureTransport: "false"}}
+
+Outputs:
+  SessionsBucket: {Value: !Ref SessionsBucket}
+  SiteBucket: {Value: !Ref SiteBucket}
+  DistributionId: {Value: !Ref Distribution}
+  SiteUrl: {Value: !Sub "https://${Distribution.DomainName}/"}

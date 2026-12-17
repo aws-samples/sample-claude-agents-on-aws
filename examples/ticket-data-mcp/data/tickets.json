@@ -1,0 +1,605 @@
+{
+ "synthetic": true,
+ "tickets": [
+  {
+   "id": "A-101",
+   "org": "org-a",
+   "title": "Login fails",
+   "priority": "P3",
+   "status": "TRIAGED",
+   "openedHoursAgo": 28,
+   "firstResponseHours": 1,
+   "assignee": "jo"
+  },
+  {
+   "id": "A-102",
+   "org": "org-a",
+   "title": "Password reset",
+   "priority": "P4",
+   "status": "CLOSED",
+   "openedHoursAgo": 36,
+   "firstResponseHours": null,
+   "assignee": "kim"
+  },
+  {
+   "id": "A-103",
+   "org": "org-a",
+   "title": "Webhook retries",
+   "priority": "P1",
+   "status": "NEW",
+   "openedHoursAgo": 69,
+   "firstResponseHours": 12,
+   "assignee": null
+  },
+  {
+   "id": "A-104",
+   "org": "org-a",
+   "title": "Export is slow",
+   "priority": "P3",
+   "status": "TRIAGED",
+   "openedHoursAgo": 68,
+   "firstResponseHours": 10,
+   "assignee": "alex"
+  },
+  {
+   "id": "A-105",
+   "org": "org-a",
+   "title": "Invoice mismatch",
+   "priority": "P1",
+   "status": "NEW",
+   "openedHoursAgo": 39,
+   "firstResponseHours": 10,
+   "assignee": null
+  },
+  {
+   "id": "A-106",
+   "org": "org-a",
+   "title": "Invoice mismatch",
+   "priority": "P3",
+   "status": "RESOLVED",
+   "openedHoursAgo": 52,
+   "firstResponseHours": 9,
+   "assignee": null
+  },
+  {
+   "id": "A-107",
+   "org": "org-a",
+   "title": "Login fails",
+   "priority": "P1",
+   "status": "IN_PROGRESS",
+   "openedHoursAgo": 10,
+   "firstResponseHours": 10,
+   "assignee": "jo"
+  },
+  {
+   "id": "A-108",
+   "org": "org-a",
+   "title": "Invoice mismatch",
+   "priority": "P1",
+   "status": "TRIAGED",
+   "openedHoursAgo": 2,
+   "firstResponseHours": 4,
+   "assignee": "sam"
+  },
+  {
+   "id": "A-109",
+   "org": "org-a",
+   "title": "Password reset",
+   "priority": "P1",
+   "status": "CLOSED",
+   "openedHoursAgo": 42,
+   "firstResponseHours": 5,
+   "assignee": "sam"
+  },
+  {
+   "id": "A-110",
+   "org": "org-a",
+   "title": "Password reset",
+   "priority": "P1",
+   "status": "CLOSED",
+   "openedHoursAgo": 59,
+   "firstResponseHours": null,
+   "assignee": "jo"
+  },
+  {
+   "id": "A-111",
+   "org": "org-a",
+   "title": "Export is slow",
+   "priority": "P1",
+   "status": "WAITING",
+   "openedHoursAgo": 9,
+   "firstResponseHours": 3,
+   "assignee": "kim"
+  },
+  {
+   "id": "A-112",
+   "org": "org-a",
+   "title": "Invoice mismatch",
+   "priority": "P1",
+   "status": "TRIAGED",
+   "openedHoursAgo": 50,
+   "firstResponseHours": 11,
+   "assignee": null
+  },
+  {
+   "id": "A-113",
+   "org": "org-a",
+   "title": "Password reset",
+   "priority": "P2",
+   "status": "NEW",
+   "openedHoursAgo": 10,
+   "firstResponseHours": 7,
+   "assignee": "kim"
+  },
+  {
+   "id": "A-114",
+   "org": "org-a",
+   "title": "Invoice mismatch",
+   "priority": "P3",
+   "status": "IN_PROGRESS",
+   "openedHoursAgo": 4,
+   "firstResponseHours": 1,
+   "assignee": null
+  },
+  {
+   "id": "A-115",
+   "org": "org-a",
+   "title": "Dashboard blank",
+   "priority": "P1",
+   "status": "IN_PROGRESS",
+   "openedHoursAgo": 21,
+   "firstResponseHours": 6,
+   "assignee": null
+  },
+  {
+   "id": "A-116",
+   "org": "org-a",
+   "title": "Export is slow",
+   "priority": "P2",
+   "status": "WAITING",
+   "openedHoursAgo": 20,
+   "firstResponseHours": 5,
+   "assignee": "alex"
+  },
+  {
+   "id": "A-117",
+   "org": "org-a",
+   "title": "Invoice mismatch",
+   "priority": "P2",
+   "status": "TRIAGED",
+   "openedHoursAgo": 43,
+   "firstResponseHours": 9,
+   "assignee": "jo"
+  },
+  {
+   "id": "A-118",
+   "org": "org-a",
+   "title": "Export is slow",
+   "priority": "P2",
+   "status": "IN_PROGRESS",
+   "openedHoursAgo": 68,
+   "firstResponseHours": 3,
+   "assignee": null
+  },
+  {
+   "id": "A-119",
+   "org": "org-a",
+   "title": "Webhook retries",
+   "priority": "P4",
+   "status": "NEW",
+   "openedHoursAgo": 19,
+   "firstResponseHours": 7,
+   "assignee": "jo"
+  },
+  {
+   "id": "A-120",
+   "org": "org-a",
+   "title": "Password reset",
+   "priority": "P3",
+   "status": "RESOLVED",
+   "openedHoursAgo": 23,
+   "firstResponseHours": 7,
+   "assignee": "kim"
+  },
+  {
+   "id": "A-121",
+   "org": "org-a",
+   "title": "Invoice mismatch",
+   "priority": "P2",
+   "status": "RESOLVED",
+   "openedHoursAgo": 71,
+   "firstResponseHours": null,
+   "assignee": "alex"
+  },
+  {
+   "id": "A-122",
+   "org": "org-a",
+   "title": "Export is slow",
+   "priority": "P3",
+   "status": "RESOLVED",
+   "openedHoursAgo": 34,
+   "firstResponseHours": 4,
+   "assignee": "kim"
+  },
+  {
+   "id": "A-123",
+   "org": "org-a",
+   "title": "Login fails",
+   "priority": "P4",
+   "status": "RESOLVED",
+   "openedHoursAgo": 66,
+   "firstResponseHours": 9,
+   "assignee": "jo"
+  },
+  {
+   "id": "A-124",
+   "org": "org-a",
+   "title": "Password reset",
+   "priority": "P3",
+   "status": "RESOLVED",
+   "openedHoursAgo": 4,
+   "firstResponseHours": 7,
+   "assignee": "kim"
+  },
+  {
+   "id": "A-125",
+   "org": "org-a",
+   "title": "Dashboard blank",
+   "priority": "P1",
+   "status": "CLOSED",
+   "openedHoursAgo": 33,
+   "firstResponseHours": null,
+   "assignee": "sam"
+  },
+  {
+   "id": "A-126",
+   "org": "org-a",
+   "title": "Webhook retries",
+   "priority": "P1",
+   "status": "IN_PROGRESS",
+   "openedHoursAgo": 43,
+   "firstResponseHours": 1,
+   "assignee": "alex"
+  },
+  {
+   "id": "A-127",
+   "org": "org-a",
+   "title": "Export is slow",
+   "priority": "P2",
+   "status": "WAITING",
+   "openedHoursAgo": 31,
+   "firstResponseHours": null,
+   "assignee": null
+  },
+  {
+   "id": "A-128",
+   "org": "org-a",
+   "title": "Webhook retries",
+   "priority": "P2",
+   "status": "RESOLVED",
+   "openedHoursAgo": 21,
+   "firstResponseHours": 11,
+   "assignee": null
+  },
+  {
+   "id": "A-129",
+   "org": "org-a",
+   "title": "Webhook retries",
+   "priority": "P3",
+   "status": "WAITING",
+   "openedHoursAgo": 20,
+   "firstResponseHours": 2,
+   "assignee": "sam"
+  },
+  {
+   "id": "A-130",
+   "org": "org-a",
+   "title": "Invoice mismatch",
+   "priority": "P2",
+   "status": "RESOLVED",
+   "openedHoursAgo": 47,
+   "firstResponseHours": null,
+   "assignee": null
+  },
+  {
+   "id": "B-101",
+   "org": "org-b",
+   "title": "Dashboard blank",
+   "priority": "P2",
+   "status": "IN_PROGRESS",
+   "openedHoursAgo": 53,
+   "firstResponseHours": 7,
+   "assignee": "kim"
+  },
+  {
+   "id": "B-102",
+   "org": "org-b",
+   "title": "Export is slow",
+   "priority": "P4",
+   "status": "CLOSED",
+   "openedHoursAgo": 58,
+   "firstResponseHours": 11,
+   "assignee": "alex"
+  },
+  {
+   "id": "B-103",
+   "org": "org-b",
+   "title": "Webhook retries",
+   "priority": "P3",
+   "status": "NEW",
+   "openedHoursAgo": 32,
+   "firstResponseHours": 1,
+   "assignee": null
+  },
+  {
+   "id": "B-104",
+   "org": "org-b",
+   "title": "Invoice mismatch",
+   "priority": "P4",
+   "status": "RESOLVED",
+   "openedHoursAgo": 44,
+   "firstResponseHours": null,
+   "assignee": "alex"
+  },
+  {
+   "id": "B-105",
+   "org": "org-b",
+   "title": "Webhook retries",
+   "priority": "P4",
+   "status": "NEW",
+   "openedHoursAgo": 12,
+   "firstResponseHours": 10,
+   "assignee": null
+  },
+  {
+   "id": "B-106",
+   "org": "org-b",
+   "title": "Login fails",
+   "priority": "P1",
+   "status": "RESOLVED",
+   "openedHoursAgo": 63,
+   "firstResponseHours": 11,
+   "assignee": null
+  },
+  {
+   "id": "B-107",
+   "org": "org-b",
+   "title": "Dashboard blank",
+   "priority": "P4",
+   "status": "WAITING",
+   "openedHoursAgo": 42,
+   "firstResponseHours": null,
+   "assignee": null
+  },
+  {
+   "id": "B-108",
+   "org": "org-b",
+   "title": "Dashboard blank",
+   "priority": "P2",
+   "status": "RESOLVED",
+   "openedHoursAgo": 18,
+   "firstResponseHours": 6,
+   "assignee": "jo"
+  },
+  {
+   "id": "B-109",
+   "org": "org-b",
+   "title": "Login fails",
+   "priority": "P2",
+   "status": "NEW",
+   "openedHoursAgo": 58,
+   "firstResponseHours": null,
+   "assignee": "kim"
+  },
+  {
+   "id": "B-110",
+   "org": "org-b",
+   "title": "Export is slow",
+   "priority": "P1",
+   "status": "RESOLVED",
+   "openedHoursAgo": 71,
+   "firstResponseHours": null,
+   "assignee": "sam"
+  },
+  {
+   "id": "B-111",
+   "org": "org-b",
+   "title": "Login fails",
+   "priority": "P1",
+   "status": "CLOSED",
+   "openedHoursAgo": 19,
+   "firstResponseHours": 6,
+   "assignee": "jo"
+  },
+  {
+   "id": "B-112",
+   "org": "org-b",
+   "title": "Dashboard blank",
+   "priority": "P2",
+   "status": "TRIAGED",
+   "openedHoursAgo": 70,
+   "firstResponseHours": 10,
+   "assignee": "alex"
+  },
+  {
+   "id": "B-113",
+   "org": "org-b",
+   "title": "Export is slow",
+   "priority": "P2",
+   "status": "TRIAGED",
+   "openedHoursAgo": 67,
+   "firstResponseHours": 10,
+   "assignee": "jo"
+  },
+  {
+   "id": "B-114",
+   "org": "org-b",
+   "title": "Dashboard blank",
+   "priority": "P2",
+   "status": "CLOSED",
+   "openedHoursAgo": 3,
+   "firstResponseHours": null,
+   "assignee": "kim"
+  },
+  {
+   "id": "B-115",
+   "org": "org-b",
+   "title": "Dashboard blank",
+   "priority": "P2",
+   "status": "TRIAGED",
+   "openedHoursAgo": 62,
+   "firstResponseHours": null,
+   "assignee": "kim"
+  },
+  {
+   "id": "B-116",
+   "org": "org-b",
+   "title": "Dashboard blank",
+   "priority": "P1",
+   "status": "TRIAGED",
+   "openedHoursAgo": 54,
+   "firstResponseHours": null,
+   "assignee": "alex"
+  },
+  {
+   "id": "B-117",
+   "org": "org-b",
+   "title": "Password reset",
+   "priority": "P4",
+   "status": "IN_PROGRESS",
+   "openedHoursAgo": 38,
+   "firstResponseHours": 9,
+   "assignee": "alex"
+  },
+  {
+   "id": "B-118",
+   "org": "org-b",
+   "title": "Webhook retries",
+   "priority": "P3",
+   "status": "CLOSED",
+   "openedHoursAgo": 17,
+   "firstResponseHours": null,
+   "assignee": "sam"
+  },
+  {
+   "id": "B-119",
+   "org": "org-b",
+   "title": "Webhook retries",
+   "priority": "P2",
+   "status": "CLOSED",
+   "openedHoursAgo": 69,
+   "firstResponseHours": 8,
+   "assignee": "kim"
+  },
+  {
+   "id": "B-120",
+   "org": "org-b",
+   "title": "Invoice mismatch",
+   "priority": "P1",
+   "status": "RESOLVED",
+   "openedHoursAgo": 40,
+   "firstResponseHours": 2,
+   "assignee": "alex"
+  },
+  {
+   "id": "B-121",
+   "org": "org-b",
+   "title": "Password reset",
+   "priority": "P3",
+   "status": "RESOLVED",
+   "openedHoursAgo": 33,
+   "firstResponseHours": 10,
+   "assignee": "alex"
+  },
+  {
+   "id": "B-122",
+   "org": "org-b",
+   "title": "Invoice mismatch",
+   "priority": "P3",
+   "status": "TRIAGED",
+   "openedHoursAgo": 16,
+   "firstResponseHours": null,
+   "assignee": "alex"
+  },
+  {
+   "id": "B-123",
+   "org": "org-b",
+   "title": "Dashboard blank",
+   "priority": "P2",
+   "status": "IN_PROGRESS",
+   "openedHoursAgo": 32,
+   "firstResponseHours": null,
+   "assignee": null
+  },
+  {
+   "id": "B-124",
+   "org": "org-b",
+   "title": "Webhook retries",
+   "priority": "P4",
+   "status": "TRIAGED",
+   "openedHoursAgo": 44,
+   "firstResponseHours": 2,
+   "assignee": "jo"
+  },
+  {
+   "id": "B-125",
+   "org": "org-b",
+   "title": "Invoice mismatch",
+   "priority": "P2",
+   "status": "CLOSED",
+   "openedHoursAgo": 30,
+   "firstResponseHours": null,
+   "assignee": "kim"
+  },
+  {
+   "id": "B-126",
+   "org": "org-b",
+   "title": "Webhook retries",
+   "priority": "P4",
+   "status": "TRIAGED",
+   "openedHoursAgo": 29,
+   "firstResponseHours": 11,
+   "assignee": "jo"
+  },
+  {
+   "id": "B-127",
+   "org": "org-b",
+   "title": "Webhook retries",
+   "priority": "P2",
+   "status": "CLOSED",
+   "openedHoursAgo": 25,
+   "firstResponseHours": null,
+   "assignee": "alex"
+  },
+  {
+   "id": "B-128",
+   "org": "org-b",
+   "title": "Dashboard blank",
+   "priority": "P4",
+   "status": "WAITING",
+   "openedHoursAgo": 48,
+   "firstResponseHours": 3,
+   "assignee": null
+  },
+  {
+   "id": "B-129",
+   "org": "org-b",
+   "title": "Invoice mismatch",
+   "priority": "P4",
+   "status": "CLOSED",
+   "openedHoursAgo": 50,
+   "firstResponseHours": 4,
+   "assignee": "kim"
+  },
+  {
+   "id": "B-130",
+   "org": "org-b",
+   "title": "Login fails",
+   "priority": "P1",
+   "status": "RESOLVED",
+   "openedHoursAgo": 15,
+   "firstResponseHours": null,
+   "assignee": "kim"
+  }
+ ]
+}

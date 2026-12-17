@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Deploy the stacks in order and write .deploy/outputs.json (git-ignored).
+# Usage: infra/deploy.sh [--only STEP...] [--skip STEP...] [--image-tag TAG]
+# Steps, in order: artifacts identity outputs image-claude-code build-claude-code claude-code-runtime
+#                  image-cma build-cma cma-runtime
+# Default: every step except the three CMA steps (image-cma build-cma cma-runtime), which need the downloaded
+# tool runner bundle (docs/cma-bundle.md). Include them by naming them with --only.
+# Env: AWS_REGION (required), AWS_PROFILE, PREFIX (default agentpub), PROJECT_DIR, MODEL_ID, TICKET_MCP_URL,
+#      IMAGE_TAG, CMA_RUNTIME_ARN_KEY / CMA_SESSION_ROLE_ARN_KEY (output names in the CMA template).
+set -euo pipefail
+
+STEPS="artifacts identity outputs image-claude-code build-claude-code claude-code-runtime image-cma build-cma cma-runtime"
+ONLY="" SKIP="" TAG="${IMAGE_TAG:-}"
+MODE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --only) MODE=only ;;
+    --skip) MODE=skip ;;
+    --image-tag) TAG="${2:?--image-tag needs a value}"; shift ;;
+    -h | --help) sed -n '2,10p' "$0"; exit 0 ;;
+    -*) echo "unknown option: $1" >&2; exit 2 ;;
+    *)
+      case "$MODE" in
+        only) ONLY="$ONLY $1" ;;
+        skip) SKIP="$SKIP $1" ;;
+        *) echo "give a step name after --only or --skip: $1" >&2; exit 2 ;;
+      esac
+      ;;
+  esac
+  shift
+done
+
+# shellcheck source=infra/_common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
+# shellcheck disable=SC2086
+check_steps $STEPS
+cd "$ROOT"
+
+# The CMA steps run only when named with --only, because they need the downloaded bundle.
+if [ -z "$ONLY" ]; then SKIP="$SKIP image-cma build-cma cma-runtime"; fi
+
+PROJECT_DIR="${PROJECT_DIR:-examples/ticket-canvas}"
+MODEL_ID="${MODEL_ID:-us.anthropic.claude-sonnet-5-5}"
+if [ -z "$TAG" ]; then TAG="$(git rev-parse --short=10 HEAD 2>/dev/null || echo v1)"; fi
+export PROJECT_DIR
+
+S_ART=$(stack_name artifacts)
+S_ID=$(stack_name identity)
+S_OUT=$(stack_name outputs)
+S_CC=$(stack_name claude-code-runtime)
+S_CMA=$(stack_name cma-runtime)
+
+if step_selected artifacts; then
+  cfn_deploy "$S_ART" infra/artifacts.yaml --parameter-overrides "Prefix=$PREFIX"
+fi
+
+if step_selected identity; then
+  cfn_deploy "$S_ID" infra/identity.yaml --capabilities CAPABILITY_IAM --parameter-overrides "Prefix=$PREFIX"
+fi
+
+if step_selected outputs; then
+  cfn_deploy "$S_OUT" infra/outputs.yaml --parameter-overrides "Prefix=$PREFIX"
+fi
+
+for H in claude-code cma; do
+  if step_selected "image-$H"; then
+    cfn_deploy "$(stack_name "image-$H")" infra/image-build.yaml --capabilities CAPABILITY_IAM \
+      --parameter-overrides "Prefix=$PREFIX" "Harness=$H" "ArtifactBucket=$(out "$S_ART" Bucket)" "ProjectDir=$PROJECT_DIR"
+  fi
+  if step_selected "build-$H"; then
+    bash "$ROOT/infra/build-image.sh" "$H" "$TAG"
+  fi
+done
+
+if step_selected claude-code-runtime; then
+  IMG=$(json_get "$IMAGES_JSON" claude-code)
+  [ -n "$IMG" ] || { echo "No claude-code image recorded. Run the build-claude-code step first." >&2; exit 1; }
+  TICKET="${TICKET_MCP_URL:-$(json_get "$OUTPUTS_JSON" ticketMcpUrl)}"
+  cfn_deploy "$S_CC" infra/claude-code-runtime.yaml --capabilities CAPABILITY_IAM --parameter-overrides \
+    "Prefix=$PREFIX" "ImageUri=$IMG" "RepositoryArn=$(out "$(stack_name image-claude-code)" RepositoryArn)" \
+    "DiscoveryUrl=$(out "$S_ID" IssuerDiscoveryUrl)" "AllowedClients=$(out "$S_ID" ClientId)" \
+    "OutputsBucket=$(out "$S_OUT" SessionsBucket)" "ModelId=$MODEL_ID" "TicketMcpUrl=$TICKET"
+fi
+
+if step_selected cma-runtime; then
+  TEMPLATE=harnesses/cma/bundle/tool-runner/cma-account.yaml
+  [ -f "$TEMPLATE" ] || { echo "Missing $TEMPLATE. See docs/cma-bundle.md." >&2; exit 1; }
+  IMG=$(json_get "$IMAGES_JSON" cma)
+  [ -n "$IMG" ] || { echo "No cma image recorded. Run the build-cma step first." >&2; exit 1; }
+  # The template is large, so it is uploaded through the artifacts bucket (--s3-bucket).
+  cfn_deploy "$S_CMA" "$TEMPLATE" --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \
+    --s3-bucket "$(out "$S_ART" Bucket)" --s3-prefix cfn-templates --parameter-overrides \
+    "S3Bucket=$(out "$S_OUT" SessionsBucket)" "ImageUri=$IMG" "GatewayArn=$(json_get "$OUTPUTS_JSON" gatewayArn)"
+fi
+
+# outputs.json: values this script owns are re-read from the stacks; gatewayArn, gatewayUrl and ticketMcpUrl are
+# kept from the previous file because the gateway script writes them. A stack that does not exist leaves "".
+CMA_RUNTIME_KEY="${CMA_RUNTIME_ARN_KEY:-RuntimeArn}"
+CMA_ROLE_KEY="${CMA_SESSION_ROLE_ARN_KEY:-SessionRoleArn}"
+python3 - "$OUTPUTS_JSON" <<PY
+import json, os, sys
+path = sys.argv[1]
+try:
+    old = json.load(open(path))
+except (OSError, ValueError):
+    old = {}
+new = {
+    "region": "$AWS_REGION",
+    "prefix": "$PREFIX",
+    "userPoolId": "$(out "$S_ID" UserPoolId)",
+    "clientId": "$(out "$S_ID" ClientId)",
+    "issuerDiscoveryUrl": "$(out "$S_ID" IssuerDiscoveryUrl)",
+    "sessionsBucket": "$(out "$S_OUT" SessionsBucket)",
+    "siteUrl": "$(out "$S_OUT" SiteUrl)",
+    "claudeCodeRuntimeArn": "$(out "$S_CC" RuntimeArn)",
+    "cmaRuntimeArn": "$(out "$S_CMA" "$CMA_RUNTIME_KEY")",
+    "cmaSessionRoleArn": "$(out "$S_CMA" "$CMA_ROLE_KEY")",
+}
+for k in ("gatewayArn", "gatewayUrl", "ticketMcpUrl"):
+    new[k] = old.get(k, "")
+if os.environ.get("TICKET_MCP_URL"):
+    new["ticketMcpUrl"] = os.environ["TICKET_MCP_URL"]
+with open(path, "w") as f:
+    json.dump(new, f, indent=2)
+    f.write("\n")
+PY
+echo "wrote .deploy/outputs.json"

@@ -1,0 +1,3 @@
+// Viewers call the tickets MCP server except the write tool. The server scopes the data to the token's org.
+permit (principal is AgentCore::OAuthUser, action == AgentCore::Action::"tickets___POST:/mcp", resource == AgentCore::Gateway::"<gateway-arn>")
+when { principal.hasTag("role") && principal.getTag("role") == "viewer" && !(context.input has params && context.input.params has name && context.input.params.name == "update_ticket_status") };

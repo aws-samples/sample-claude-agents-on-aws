@@ -1,0 +1,6 @@
+// Agents (a customer's own automation) may invoke the canvas runtime. Requests are checked for prompt attacks.
+// "action" is listed with "prompt" so a read of the session (no prompt) still has a path that resolves;
+// a guardrail whose paths all miss fails closed.
+permit (principal is AgentCore::OAuthUser, action == AgentCore::Action::"canvas___POST:/invocations", resource == AgentCore::Gateway::"<gateway-arn>")
+when { principal.hasTag("role") && principal.getTag("role") == "agent" }
+when guardrails { BedrockGuardrails::PromptAttack(["PROMPT_INJECTION", "JAILBREAK"], [context.input.prompt, context.input.action]).maxConfidenceScore().lessThanOrEqual(decimal("0.6")) };

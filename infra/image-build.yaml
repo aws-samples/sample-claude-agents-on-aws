@@ -1,0 +1,105 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  One harness image pipeline: an ECR repository (created outside the runtime stacks, because a runtime needs an
+  image when it is created) and an ARM CodeBuild project that builds the harness Dockerfile from a zipped context
+  in the artifacts bucket. Deploy once per harness.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: agentpub
+    AllowedPattern: "^[a-z][a-z0-9]{1,14}$"
+    ConstraintDescription: Lowercase letters and digits, 2 to 15 characters, starting with a letter.
+    Description: Name prefix for every resource in this sample.
+  Harness:
+    Type: String
+    AllowedValues: [claude-code, cma]
+    Description: Which harness image this stack builds.
+  ArtifactBucket:
+    Type: String
+    Description: Artifacts stack output "Bucket"; build contexts are read from its image-context/ prefix.
+  ProjectDir:
+    Type: String
+    Default: examples/ticket-canvas
+    Description: Project folder passed to the Dockerfile as build argument PROJECT_DIR (relative to the repository root).
+
+Mappings:
+  Harnesses:
+    claude-code: {Dockerfile: harnesses/claude-code/Dockerfile}
+    cma: {Dockerfile: harnesses/cma/Dockerfile}
+
+Resources:
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub "${Prefix}-${Harness}"
+      ImageScanningConfiguration: {ScanOnPush: true}
+      EncryptionConfiguration: {EncryptionType: AES256}
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {"rules":[{"rulePriority":1,"description":"keep the last 20 images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":20},"action":{"type":"expire"}}]}
+      Tags: [{Key: project, Value: !Ref Prefix}]
+
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: codebuild.amazonaws.com}, Action: sts:AssumeRole}]
+      Policies:
+        - PolicyName: build
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${Prefix}-image-${Harness}*"
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucket}/image-context/*"
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Effect: Allow
+                Action: [ecr:BatchCheckLayerAvailability, ecr:CompleteLayerUpload, ecr:InitiateLayerUpload,
+                         ecr:PutImage, ecr:UploadLayerPart, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+                Resource: !GetAtt Repository.Arn
+
+  Build:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: !Sub "${Prefix}-image-${Harness}"
+      ServiceRole: !GetAtt BuildRole.Arn
+      Artifacts: {Type: NO_ARTIFACTS}
+      TimeoutInMinutes: 30
+      Environment:
+        Type: ARM_CONTAINER
+        ComputeType: BUILD_GENERAL1_LARGE
+        Image: aws/codebuild/amazonlinux-aarch64-standard:3.0
+        PrivilegedMode: true
+        EnvironmentVariables:
+          - {Name: HARNESS, Value: !Ref Harness}
+          - {Name: DOCKERFILE, Value: !FindInMap [Harnesses, !Ref Harness, Dockerfile]}
+          - {Name: PROJECT_DIR, Value: !Ref ProjectDir}
+          - {Name: REPO_URI, Value: !GetAtt Repository.RepositoryUri}
+      Source:
+        Type: NO_SOURCE
+        BuildSpec: |
+          version: 0.2
+          phases:
+            pre_build:
+              commands:
+                - aws s3 cp "s3://$CONTEXT_BUCKET/$CONTEXT_KEY" ctx.zip && unzip -q ctx.zip -d ctx
+                - aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO_URI%%/*}"
+            build:
+              commands:
+                - cd ctx
+                - EXTRA=""; if [ "$HARNESS" = cma ]; then EXTRA="--build-context bundle=bundle-ctx"; fi
+                - docker buildx build --platform linux/arm64 --provenance=false -f "$DOCKERFILE" --build-arg "PROJECT_DIR=$PROJECT_DIR" $EXTRA -t "$REPO_URI:$IMAGE_TAG" --push .
+      Tags: [{Key: project, Value: !Ref Prefix}]
+
+Outputs:
+  RepositoryUri: {Value: !GetAtt Repository.RepositoryUri}
+  RepositoryArn: {Value: !GetAtt Repository.Arn}
+  RepositoryName: {Value: !Ref Repository}
+  ProjectName: {Value: !Ref Build}

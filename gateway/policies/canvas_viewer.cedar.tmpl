@@ -1,0 +1,6 @@
+// Viewers may invoke the canvas runtime only on the answer path (profile "answer": text, no screens).
+// Checks the request payload field "profile", which the canvas OpenAPI schema in gateway.py declares.
+// "has" guards a request that omits the field, which is then denied.
+permit (principal is AgentCore::OAuthUser, action == AgentCore::Action::"canvas___POST:/invocations", resource == AgentCore::Gateway::"<gateway-arn>")
+when { principal.hasTag("role") && principal.getTag("role") == "viewer" && context.input has profile && context.input.profile == "answer" }
+when guardrails { BedrockGuardrails::PromptAttack(["PROMPT_INJECTION", "JAILBREAK"], [context.input.prompt, context.input.action]).maxConfidenceScore().lessThanOrEqual(decimal("0.6")) };

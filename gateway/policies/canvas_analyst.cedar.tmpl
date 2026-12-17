@@ -1,0 +1,4 @@
+// Analysts may invoke the canvas runtime. Prompt attack check plus a sensitive-information check on the request.
+permit (principal is AgentCore::OAuthUser, action == AgentCore::Action::"canvas___POST:/invocations", resource == AgentCore::Gateway::"<gateway-arn>")
+when { principal.hasTag("role") && principal.getTag("role") == "analyst" }
+when guardrails { BedrockGuardrails::PromptAttack(["PROMPT_INJECTION", "JAILBREAK"], [context.input.prompt, context.input.action]).maxConfidenceScore().lessThanOrEqual(decimal("0.6")) && BedrockGuardrails::SensitiveInformation(["US_SOCIAL_SECURITY_NUMBER", "US_BANK_ACCOUNT_NUMBER"], [context.input.prompt, context.input.action]).count() == 0 };

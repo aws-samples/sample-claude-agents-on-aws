@@ -1,0 +1,3 @@
+// Analysts and agents call every tool on the tickets MCP server, including the one that changes a ticket.
+permit (principal is AgentCore::OAuthUser, action == AgentCore::Action::"tickets___POST:/mcp", resource == AgentCore::Gateway::"<gateway-arn>")
+when { principal.hasTag("role") && (principal.getTag("role") == "analyst" || principal.getTag("role") == "agent") };

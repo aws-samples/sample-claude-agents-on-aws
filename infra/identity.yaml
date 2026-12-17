@@ -1,0 +1,94 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Identity stand-in: a Cognito user pool whose access tokens carry a "role" claim (the user's group) and an "org"
+  claim (custom:org). Replace it with your own OAuth server in a real deployment. No users or passwords are created here.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: agentpub
+    AllowedPattern: "^[a-z][a-z0-9]{1,14}$"
+    ConstraintDescription: Lowercase letters and digits, 2 to 15 characters, starting with a letter.
+    Description: Name prefix for every resource in this sample.
+
+Resources:
+  PreTokenRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]
+      ManagedPolicyArns: [!Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
+
+  PreTokenFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${Prefix}-pre-token"
+      Runtime: python3.12
+      Handler: index.handler
+      Role: !GetAtt PreTokenRole.Arn
+      Timeout: 5
+      Code:
+        ZipFile: |
+          # Copy the user's group to the access-token claim "role" and custom:org to "org".
+          # Both values come from the identity provider, never from the caller's request.
+          ROLES = ("analyst", "agent", "viewer")
+
+          def handler(event, context):
+              org = event["request"]["userAttributes"].get("custom:org")
+              groups = (event["request"].get("groupConfiguration") or {}).get("groupsToOverride") or []
+              role = next((g for g in groups if g in ROLES), None)
+              add = {k: v for k, v in (("org", org), ("role", role)) if v}
+              if add:
+                  event["response"]["claimsAndScopeOverrideDetails"] = {
+                      "accessTokenGeneration": {"claimsToAddOrOverride": add}}
+              return event
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${Prefix}-users"
+      UserPoolTier: ESSENTIALS
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}
+      Schema:
+        - {Name: org, AttributeDataType: String, Mutable: false}
+      LambdaConfig:
+        PreTokenGenerationConfig:
+          LambdaArn: !GetAtt PreTokenFunction.Arn
+          LambdaVersion: V2_0
+      UserPoolTags: {project: !Ref Prefix}
+
+  PreTokenPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PreTokenFunction
+      Action: lambda:InvokeFunction
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt UserPool.Arn
+
+  AnalystGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: analyst, Description: Can read and write, Precedence: 1}
+  AgentGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: agent, Description: A person's own agent connecting on their behalf, Precedence: 2}
+  ViewerGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: viewer, Description: Read only, Precedence: 3}
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub "${Prefix}-client"
+      GenerateSecret: false
+      # Password flow is for tests and the sample only; use an authorization-code flow in production.
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      AccessTokenValidity: 60
+      TokenValidityUnits: {AccessToken: minutes}
+
+Outputs:
+  UserPoolId: {Value: !Ref UserPool}
+  ClientId: {Value: !Ref UserPoolClient}
+  IssuerDiscoveryUrl:
+    Value: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}/.well-known/openid-configuration"

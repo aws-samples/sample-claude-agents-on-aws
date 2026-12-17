@@ -1,0 +1,106 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Claude Code harness on Amazon Bedrock AgentCore Runtime. Inbound OAuth (JWT authorizer), one microVM per session.
+  Platform version V2 puts the session ID on the execution role's credentials, so each session can write only its
+  own outputs/<session id>/ folder.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: agentpub
+    AllowedPattern: "^[a-z][a-z0-9]{1,14}$"
+    ConstraintDescription: Lowercase letters and digits, 2 to 15 characters, starting with a letter.
+    Description: Name prefix for every resource in this sample.
+  ImageUri:
+    Type: String
+    Description: Claude Code harness image URI (repository URI plus tag) built by the image stack.
+  RepositoryArn:
+    Type: String
+    Description: ARN of the ECR repository that holds ImageUri (image stack output).
+  DiscoveryUrl:
+    Type: String
+    Description: OpenID discovery URL of the identity provider (identity stack output IssuerDiscoveryUrl).
+  AllowedClients:
+    Type: CommaDelimitedList
+    Description: Allowed OAuth client IDs (identity stack output ClientId).
+  OutputsBucket:
+    Type: String
+    Description: Sessions bucket (outputs stack output SessionsBucket).
+  ModelId:
+    Type: String
+    Default: us.anthropic.claude-sonnet-5-5
+    Description: Bedrock model or inference profile ID that Claude Code uses.
+  TicketMcpUrl:
+    Type: String
+    Default: ""
+    Description: Optional gateway URL of the ticket data MCP server.
+
+Conditions:
+  HasTicketMcp: !Not [!Equals [!Ref TicketMcpUrl, ""]]
+
+Resources:
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: bedrock-agentcore.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}
+              ArnLike: {"aws:SourceArn": !Sub "arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:*"}
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ClaudeModel
+                Effect: Allow
+                Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.*"
+                  - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${ModelId}"
+              - Sid: ImagePull
+                Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+                Resource: !Ref RepositoryArn
+              - {Sid: EcrAuth, Effect: Allow, Action: "ecr:GetAuthorizationToken", Resource: "*"}
+              - Sid: Logs
+                Effect: Allow
+                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/*"
+              - {Sid: LogGroups, Effect: Allow, Action: "logs:DescribeLogGroups", Resource: "*"}
+              - Sid: WorkloadToken
+                Effect: Allow
+                Action: [bedrock-agentcore:GetWorkloadAccessToken, bedrock-agentcore:GetWorkloadAccessTokenForJWT]
+                Resource: !Sub "arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:workload-identity-directory/default*"
+              - Sid: OwnSessionFolderOnly
+                Effect: Allow
+                Action: [s3:PutObject, s3:GetObject]
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${OutputsBucket}/outputs/${!aws:AgentCoreRuntimeSourceSid}/*"
+
+  Runtime:
+    Type: AWS::BedrockAgentCore::Runtime
+    Properties:
+      AgentRuntimeName: !Sub "${Prefix}_claude_code"
+      Description: Claude Code harness for a project folder, published as a service
+      RoleArn: !GetAtt RuntimeRole.Arn
+      NetworkConfiguration: {NetworkMode: PUBLIC}
+      ProtocolConfiguration: HTTP
+      PlatformVersion: V2
+      AgentRuntimeArtifact:
+        ContainerConfiguration: {ContainerUri: !Ref ImageUri}
+      AuthorizerConfiguration:
+        CustomJWTAuthorizer: {DiscoveryUrl: !Ref DiscoveryUrl, AllowedClients: !Ref AllowedClients}
+      RequestHeaderConfiguration: {RequestHeaderAllowlist: [Authorization]}
+      LifecycleConfiguration: {IdleRuntimeSessionTimeout: 900}
+      EnvironmentVariables: !If
+        - HasTicketMcp
+        - {OUTPUTS_BUCKET: !Ref OutputsBucket, MODEL_ID: !Ref ModelId, TICKET_MCP_URL: !Ref TicketMcpUrl}
+        - {OUTPUTS_BUCKET: !Ref OutputsBucket, MODEL_ID: !Ref ModelId}
+      Tags: {project: !Ref Prefix}
+
+Outputs:
+  RuntimeArn: {Value: !GetAtt Runtime.AgentRuntimeArn}

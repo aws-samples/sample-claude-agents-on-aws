@@ -1,0 +1,22 @@
+{
+ "NEW": [
+  "TRIAGED"
+ ],
+ "TRIAGED": [
+  "IN_PROGRESS",
+  "WAITING"
+ ],
+ "IN_PROGRESS": [
+  "WAITING",
+  "RESOLVED"
+ ],
+ "WAITING": [
+  "IN_PROGRESS",
+  "RESOLVED"
+ ],
+ "RESOLVED": [
+  "CLOSED",
+  "IN_PROGRESS"
+ ],
+ "CLOSED": []
+}

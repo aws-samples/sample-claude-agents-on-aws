@@ -17,3 +17,6 @@ __pycache__/
 .pytest_cache/
 .venv/
 .DS_Store
+
+# Deploy state written by infra/deploy.sh (resource IDs, image URIs)
+.deploy/

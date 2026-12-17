@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Example ticket data MCP server (Lambda behind an HTTP API with a JWT authorizer). Synthetic data only.
+
+Parameters:
+  IssuerUrl:
+    Type: String
+    Description: Token issuer URL, the issuerDiscoveryUrl without the /.well-known/openid-configuration suffix.
+  ClientId:
+    Type: String
+    Description: App client ID whose access tokens are accepted.
+
+Resources:
+  Function:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handler.handler
+      Runtime: python3.13
+      CodeUri: .
+      MemorySize: 256
+      Timeout: 10
+      Events:
+        Mcp:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /mcp
+            Method: POST
+            Auth:
+              Authorizer: Jwt
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Auth:
+        DefaultAuthorizer: Jwt
+        Authorizers:
+          Jwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Ref IssuerUrl
+              audience: [!Ref ClientId]
+
+Outputs:
+  McpUrl:
+    Description: Full MCP endpoint; this is the ticketMcpUrl for gateway/gateway.py
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}/mcp"

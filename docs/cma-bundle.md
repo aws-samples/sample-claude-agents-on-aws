@@ -1,0 +1,54 @@
+# Claude Managed Agents tool runner bundle
+
+The Claude Managed Agents (CMA) harness runs its tools in a per-session container on AgentCore Runtime. The tool runner
+binary and the CloudFormation account template that creates the runtime and session role come from AWS's
+tool runner bundle. This repository does not redistribute the bundle. You download it and place it in a git-ignored folder.
+
+## Download
+
+1. Get `claude-managed-agents-tool-runner.zip` from the AWS documentation for Claude Managed Agents on Amazon Bedrock
+   AgentCore (the page that describes the tool runner for AgentCore Runtime). Use the version that matches your preview access.
+2. Unzip it so that the files sit under `harnesses/cma/bundle/tool-runner/`:
+
+```
+harnesses/cma/bundle/tool-runner/
+  cma-account.yaml                    # account template, deployed by infra/deploy.sh
+  bin/cma-tool-runner-linux-arm64     # tool runner binary
+  image/stage-mountpoint.py           # stages mount-s3 for the image
+  LICENSE, NOTICE, THIRD-PARTY-NOTICES
+```
+
+`harnesses/cma/bundle/` is in `.gitignore`. File names follow the bundle used when this sample was written; if your bundle
+differs, adjust `infra/build-image.sh` (the `cp` and `stage-mountpoint.py` lines) and the three `COPY --from=bundle` lines in
+`harnesses/cma/Dockerfile`.
+
+## Build the image
+
+```bash
+export AWS_REGION=<AWS_REGION>
+infra/deploy.sh --only artifacts image-cma build-cma
+```
+
+This creates the `<prefix>-image-cma` stack (ECR repository and CodeBuild project), stages a build context from the bundle and
+your project folder, and builds the image in CodeBuild. The image URI goes to `.deploy/images.json`.
+
+## Deploy the account template
+
+`infra/deploy.sh --only cma-runtime` deploys `harnesses/cma/bundle/tool-runner/cma-account.yaml` as stack `<prefix>-cma-runtime`
+with `CAPABILITY_IAM` and `CAPABILITY_NAMED_IAM`. It passes these parameters:
+
+| Parameter | Value |
+|---|---|
+| `S3Bucket` | Sessions bucket from the `outputs` stack (`sessionsBucket` in `.deploy/outputs.json`) |
+| `ImageUri` | The CMA image URI from `.deploy/images.json` |
+| `GatewayArn` | `gatewayArn` from `.deploy/outputs.json`; empty when you have no gateway (Tier 1) |
+
+Check the parameter names and the output names against your copy of `cma-account.yaml` before you deploy; this sample does not
+copy or restate the template. If your template needs other parameters, edit the `cma-runtime` block in `infra/deploy.sh`.
+
+`deploy.sh` copies two stack outputs into `.deploy/outputs.json`: the runtime ARN (`cmaRuntimeArn`, output name `RuntimeArn`)
+and the session role ARN (`cmaSessionRoleArn`, output name `SessionRoleArn`). If your template names them differently, set
+`CMA_RUNTIME_ARN_KEY` and `CMA_SESSION_ROLE_ARN_KEY` before running the script. Unmatched names leave the keys empty.
+
+Run the `cma-runtime` step after the sessions bucket exists (`outputs` stack) and, if you use Tier 2, after the gateway
+script has written `gatewayArn`.
