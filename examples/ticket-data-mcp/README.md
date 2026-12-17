@@ -22,6 +22,9 @@ transitions against `rules.mjs`, so update the copies when those files change.
 
 ## Test and lint (offline)
 
+Every tool is pinned to the version these files were tested with (`requirements-dev.txt` at the repository root holds
+`pytest==9.2.0`, `pyyaml==6.0.5`, `boto3==1.45.2` and `cfn-lint==1.63.0`):
+
 ```bash
 uv run --with-requirements requirements-dev.txt pytest examples/ticket-data-mcp -q
 uvx cfn-lint==1.63.0 examples/ticket-data-mcp/template.yaml
@@ -29,6 +32,10 @@ uvx cfn-lint==1.63.0 examples/ticket-data-mcp/template.yaml
 
 ## Deploy (creates billable resources; use a development account)
 
-The template uses the SAM transform. Package and deploy with the SAM CLI or `aws cloudformation package` /
-`deploy --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND`, passing `IssuerUrl` and `ClientId` from your identity
-provider. Put the `McpUrl` output in `.deploy/outputs.json` as `ticketMcpUrl`.
+```bash
+examples/ticket-data-mcp/deploy.sh            # needs the artifacts and identity stacks; writes ticketMcpUrl to .deploy/outputs.json
+examples/ticket-data-mcp/deploy.sh --delete   # remove it
+```
+
+The template uses the SAM transform, so the script packages it and deploys with `CAPABILITY_AUTO_EXPAND`. See `docs/deploy.md`
+for the full order.
