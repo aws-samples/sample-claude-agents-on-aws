@@ -100,6 +100,19 @@ def main(skip_turns: bool, skip_rl: bool) -> int:
         s, _ = mcp(P[name], "update_ticket_status", {"ticket_id": ids[org], "status": "TRIAGED", "reason": "conformance"})
         r.check(f"{name}: update_ticket_status {'refused by policy' if role == 'viewer' else 'allowed'}", s == (403 if role == "viewer" else 200), f"HTTP {s}")
 
+    # The data server checks the role itself, so a viewer cannot change a ticket by calling it directly, around the gateway.
+    # (The gateway's other controls do not apply on this path; see docs/hardening.md.)
+    rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+           "params": {"name": "update_ticket_status", "arguments": {"ticket_id": ids["org-a"], "status": "TRIAGED"}}}
+    req = urllib.request.Request(OUT["ticketMcpUrl"], data=json.dumps(rpc).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {P['viewer-a']}", "Content-Type": "application/json"})
+    try:
+        with urlopen_https(req, 30) as resp:
+            reply = json.loads(resp.read())["result"]
+    except urllib.error.HTTPError as e:
+        reply = {"isError": False, "http": e.code}
+    r.check("viewer-a: direct call to the data server cannot change a ticket", reply.get("isError") is True, str(reply.get("content"))[:80])
+
     # Guardrails at the gateway.
     code, _ = canvas(P["analyst-a"], new_session_id(), {"prompt": INJECTION})
     r.check("analyst: prompt injection refused by the guardrail policy", code == 403, f"HTTP {code}")
