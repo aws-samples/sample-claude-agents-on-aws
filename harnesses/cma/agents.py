@@ -97,7 +97,7 @@ def ask(text: str, profile: str, session_id: str | None) -> None:
             elif e["type"] == "session.status_idle" and (e.get("stop_reason") or {}).get("type") != "requires_action":
                 print(f"\nturn took {time.time() - t0:.0f}s")
                 return
-        time.sleep(4)
+        time.sleep(4)  # nosemgrep: arbitrary-sleep  (intended wait between status polls)
     raise TimeoutError("session did not go idle")
 
 

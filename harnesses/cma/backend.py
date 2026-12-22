@@ -58,7 +58,7 @@ def run_session(agent_id: str, runtime_arn: str, token: str, gateway_url: str, t
     seen: set[str] = set()
     calls, messages, t0 = [], [], time.time()
     while time.time() - t0 < timeout:
-        time.sleep(3)
+        time.sleep(3)  # nosemgrep: arbitrary-sleep  (intended wait between status polls)
         for e in cma_api.list_all(f"/sessions/{sid}/events"):
             if e["id"] in seen:
                 continue

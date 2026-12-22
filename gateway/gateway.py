@@ -93,7 +93,7 @@ class Runner:
 
     def pause(self, seconds):
         if not self.dry:
-            time.sleep(seconds)
+            time.sleep(seconds)  # nosemgrep: arbitrary-sleep  (intended wait for eventual consistency)
 
     def wait(self, label, getter):
         if self.dry:
@@ -104,7 +104,7 @@ class Runner:
                 return
             if status in FAILED:
                 sys.exit(f"{label}: {status}")
-            time.sleep(5)
+            time.sleep(5)  # nosemgrep: arbitrary-sleep  (intended wait between status polls)
         sys.exit(f"{label}: timed out")
 
 
@@ -290,7 +290,7 @@ def ensure_waf(r):
             r.call("wafv2", "associate_web_acl", WebACLArn=r.state["webAclArn"], ResourceArn=r.state["gatewayArn"])
             break
         except r.client("wafv2").exceptions.WAFUnavailableEntityException:
-            time.sleep(10)  # the gateway is not yet visible to AWS WAF
+            time.sleep(10)  # the gateway is not yet visible to AWS WAF  # nosemgrep: arbitrary-sleep
     r.state["wafAssociated"] = True
     r.save()
 
@@ -334,7 +334,7 @@ def down(r):
     gid = st.get("gatewayId")
     if st.get("wafAssociated"):
         attempt("waf disassociate", lambda: r.call("wafv2", "disassociate_web_acl", ResourceArn=st["gatewayArn"]))
-        time.sleep(5)
+        time.sleep(5)  # nosemgrep: arbitrary-sleep  (intended wait between status polls)
     if "webAclId" in st:
         waf = r.client("wafv2")
         kw = dict(Name=st["webAclName"], Scope="REGIONAL", Id=st["webAclId"])
@@ -344,18 +344,18 @@ def down(r):
     for tid in st.get("targets", {}).values():
         attempt("target", lambda t=tid: r.call(ctl, "delete_gateway_target", gatewayIdentifier=gid, targetId=t))
     if gid:
-        time.sleep(15)
+        time.sleep(15)  # nosemgrep: arbitrary-sleep  (intended wait between status polls)
         for _ in range(12):
             try:
                 r.call(ctl, "delete_gateway", gatewayIdentifier=gid)
                 break
             except Exception as e:
                 print("gateway:", e)
-                time.sleep(10)
+                time.sleep(10)  # nosemgrep: arbitrary-sleep  (intended wait between status polls)
     for pid in st.get("policies", {}).values():
         attempt("policy", lambda p=pid: r.call(ctl, "delete_policy", policyEngineId=st["engineId"], policyId=p))
     if "engineId" in st:
-        time.sleep(15)
+        time.sleep(15)  # nosemgrep: arbitrary-sleep  (intended wait between status polls)
         attempt("policy engine", lambda: r.call(ctl, "delete_policy_engine", policyEngineId=st["engineId"]))
     delete_role(r)
     for key in st.get("schemaKeys", []):
