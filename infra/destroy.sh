@@ -49,7 +49,11 @@ drop() {  # drop <stack>
 for step in $STEPS; do
   step_selected "$step" || continue
   case "$step" in
-    cma-runtime) drop "$(stack_name cma-runtime)" ;;
+    cma-runtime)
+      # The AWS tool runner template creates this repository; CloudFormation cannot delete it while it holds images.
+      if stack_exists "$(stack_name cma-runtime)"; then empty_repo "$PREFIX-cma-tool-runner"; fi
+      drop "$(stack_name cma-runtime)"
+      ;;
     image-cma | image-claude-code)
       H=${step#image-}
       S=$(stack_name "$step")
