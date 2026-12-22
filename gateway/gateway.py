@@ -185,7 +185,8 @@ def ensure_engine(r):
         r.save()
         r.wait("policy engine", lambda: r.client("bedrock-agentcore-control").get_policy_engine(policyEngineId=r.state["engineId"]))
     acct, region = r.cfg["claudeCodeRuntimeArn"].split(":")[4], r.cfg["region"]
-    # TODO(verify): the evaluation permissions below follow the prototype; check against the AgentCore Policy IAM docs.
+    # These are the gateway execution role permissions that the AgentCore "Policy in AgentCore" IAM documentation lists
+    # (docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-permissions.html), scoped to this engine and gateway.
     statements = [
         {"Effect": "Allow", "Action": "bedrock-agentcore:GetPolicyEngine", "Resource": r.state["engineArn"]},
         {"Effect": "Allow", "Action": ["bedrock-agentcore:AuthorizeAction", "bedrock-agentcore:PartiallyAuthorizeActions"],
@@ -260,7 +261,7 @@ def ensure_rate_limits(r):
     for rid, key, rate in RATE_LIMITS:
         if rid in r.state["rateLimits"]:
             continue
-        # TODO(verify): create_gateway_rate_limit is used as in the prototype; confirm the shape in the current API reference.
+        # Parameter names match the boto3 1.45.2 service model for CreateGatewayRateLimit (see requirements-dev.txt).
         r.call(ctl, "create_gateway_rate_limit", gatewayIdentifier=gid, rateLimitId=rid, dimensionKeys=[key],
                description=f"{rate} requests per second for each {key.split('.')[-1]}",
                entries=[{"dimensions": {key: "*"}, "requests": [{"rate": rate, "period": "second"}]}])

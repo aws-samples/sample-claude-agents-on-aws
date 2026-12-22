@@ -70,7 +70,7 @@ def new_session(state: dict, profile: str) -> dict:
     resources = [{"type": "s3_mount", "s3_uri": f"s3://{state['bucket']}/outputs/{{session_id}}/", "region": REGION,
                   "mount_path": "/mnt/outputs", "mount_as": "read_write", "is_output": True,
                   "description": "This session's own folder. bin/publish.sh writes each build here."}]
-    resources += cma.read_only_resources(m, profile, bucket=state["bucket"], region=REGION) if "Bash" not in m.profile(profile).tools else []
+    resources += cma.read_only_resources(m, profile, bucket=state["bucket"], region=REGION) if "Bash" not in m.profile(profile).tool_names else []
     return cma_api.call("POST", "/sessions", {"agent": state["agents"][profile]["id"], "environment_id": state["runtimeArn"],
                                               "resources": resources})
 

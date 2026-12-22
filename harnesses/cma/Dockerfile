@@ -35,6 +35,9 @@ RUN mkdir -p /mnt/workspace /workspace && chown 65534:65534 /mnt/workspace /work
  && node --version   # npm is not needed at run time; removing it drops its bundled modules from the image
 
 ENV CMA_TOOL_RUNNER_BIND=0.0.0.0:8080 HOME=/workspace npm_config_cache=/tmp/npm-cache PROJECT_DIR=/opt/project
+# Reviewed exception for this file only: the AWS Managed Agents tool runner starts as root to mount the session's S3 folders,
+# sets no_new_privs and drops to uid 65534 for every tool call (--tool-user), as AWS's own Dockerfile.s3-mounts does.
+# trivy:ignore:DS-0002
 USER 0:0
 WORKDIR /workspace
 EXPOSE 8080

@@ -39,5 +39,5 @@ Restricting the runtime to gateway traffic with `allowedWorkloadConfiguration` r
 through, so the runtime also accepts a direct call with a valid token.
 
 Deployed and tested once in a development account (`docs/results/tier2-gateway.md`). The AgentCore Gateway, Policy and
-rate-limit APIs are recent; the two calls marked `TODO(verify)` in `gateway.py` worked in that test but were not checked
-against the API reference.
+rate-limit APIs are recent, so check `gateway.py` against the current API reference before you rely on it. The policy
+evaluation permissions match the AgentCore Policy IAM documentation, and the rate-limit call matches the boto3 service model.

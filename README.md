@@ -15,8 +15,13 @@ What you get:
 - **Tests and measurements.** A conformance suite you can run against your own deployment, and the results of ours in
   `docs/results/`.
 
+> **This is sample code, for non-production usage. You should work with your security and legal teams to meet your
+> organizational security, regulatory and compliance requirements before deployment.**
+
 > **Status: early.** Everything here was deployed and tested once in a single development account. Small samples, one
 > Region, and a preview service for one of the two harnesses. It is a sample, not a production template.
+> `docs/hardening.md` lists what it does not protect against, including unauthenticated previews and a gateway that can
+> be bypassed by calling the services directly.
 
 ## Which harness to pick
 
@@ -121,6 +126,13 @@ as `<AWS_ACCOUNT_ID>` and `<AWS_REGION>` only. Run `scripts/scan-sensitive.sh` b
 
 `docs/hardening.md` lists what the sample does, what scanners still report and why, and what to add before production.
 To report a security issue, see [CONTRIBUTING](CONTRIBUTING.md#security-issue-notifications).
+
+## Third-party software
+
+The Claude Code harness image installs the Claude Code CLI (`@anthropic-ai/claude-code`, version pinned in
+`harnesses/claude-code/Dockerfile`) when you build it. The CLI is Anthropic's software and is covered by Anthropic's own
+terms, not by this repository's license. Claude models and Claude Managed Agents are used through Amazon Bedrock under the
+terms that apply to your AWS account. Review those terms before you publish a service built on them.
 
 ## License
 

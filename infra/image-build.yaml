@@ -43,6 +43,7 @@ Resources:
     Condition: CreateRepo
     Properties:
       RepositoryName: !Sub "${Prefix}-${Harness}"
+      ImageTagMutability: IMMUTABLE   # a tag always names one image; build-image.sh reuses an existing tag and deploy.sh makes a new tag for a changed tree
       ImageScanningConfiguration: {ScanOnPush: true}
       EncryptionConfiguration: {EncryptionType: KMS}   # AWS managed key. Changing this replaces the repository
       LifecyclePolicy:

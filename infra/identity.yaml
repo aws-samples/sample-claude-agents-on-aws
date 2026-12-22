@@ -20,10 +20,17 @@ Resources:
         Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]
       ManagedPolicyArns: [!Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
 
+  PreTokenLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/${Prefix}/pre-token"
+      RetentionInDays: 30
+
   PreTokenFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "${Prefix}-pre-token"
+      LoggingConfig: {LogGroup: !Ref PreTokenLogs}
       Runtime: python3.12
       Handler: index.handler
       Role: !GetAtt PreTokenRole.Arn
@@ -50,6 +57,14 @@ Resources:
       UserPoolName: !Sub "${Prefix}-users"
       UserPoolTier: ESSENTIALS
       AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 14
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 3
       Schema:
         - {Name: org, AttributeDataType: String, Mutable: false}
       LambdaConfig:

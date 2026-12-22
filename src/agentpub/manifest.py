@@ -27,6 +27,11 @@ class McpServer:
     auth: str = "user_token"  # the signed-in person's token is forwarded; nothing is stored in a file
 
 
+def base_tool(entry: str) -> str:
+    """``Bash(node scripts/check.mjs)`` -> ``Bash``. Claude Code enforces the pattern; other harnesses see the tool name."""
+    return entry.split("(", 1)[0]
+
+
 @dataclass(frozen=True)
 class Profile:
     name: str
@@ -37,6 +42,11 @@ class Profile:
     permission: str = "default"
     mcp: tuple[str, ...] = ()
     files: tuple[str, ...] = ()  # project files a read-only profile needs copied into its working directory (CMA)
+
+    @property
+    def tool_names(self) -> frozenset[str]:
+        """Allowed tools without any command pattern: ``Bash(node scripts/check.mjs)`` counts as ``Bash``."""
+        return frozenset(base_tool(t) for t in self.tools)
 
 
 @dataclass(frozen=True)
@@ -111,11 +121,12 @@ def load(path: str | Path) -> Manifest:
         where = f"profiles.{name}"
         tools = tuple(_req(d, "tools", where))
         deny = tuple(d.get("deny") or ())
-        unknown = (set(tools) | set(deny)) - CLAUDE_TOOLS - {"WebFetch", "WebSearch", "MultiEdit", "NotebookEdit", "Task"}
+        unknown = {base_tool(t) for t in (*tools, *deny)} - CLAUDE_TOOLS - {"WebFetch", "WebSearch", "MultiEdit", "NotebookEdit", "Task"}
         if unknown:
             raise ManifestError(f"{where}: unknown tools {sorted(unknown)}")
-        if set(tools) & set(deny):
-            raise ManifestError(f"{where}: a tool cannot be both allowed and denied: {sorted(set(tools) & set(deny))}")
+        both = {base_tool(t) for t in tools} & {base_tool(t) for t in deny}
+        if both:
+            raise ManifestError(f"{where}: a tool cannot be both allowed and denied: {sorted(both)}")
         perm = d.get("permission", "default")
         if perm not in PERMISSIONS:
             raise ManifestError(f"{where}: permission must be one of {sorted(PERMISSIONS)}")

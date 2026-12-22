@@ -13,7 +13,7 @@ def agent_body(manifest: Manifest, profile_name: str, *, role_arn: str, system_t
                gateway_arn: str | None = None, skills_s3_uri: str | None = None, region: str | None = None,
                skills_mount: str = "/mnt/skills", custom_tools: list[dict] | None = None) -> dict:
     p = manifest.profile(profile_name)
-    allowed = {BUILTIN[t] for t in p.tools if t in BUILTIN}
+    allowed = {BUILTIN[t] for t in p.tool_names if t in BUILTIN}
     configs = [{"name": cma, "enabled": False} for cma in BUILTIN.values() if cma not in allowed]
     tools: list[dict] = [{
         "type": "agent_toolset_20260401",
@@ -37,7 +37,7 @@ def agent_body(manifest: Manifest, profile_name: str, *, role_arn: str, system_t
     if custom_tools and p.mcp:
         tools.extend(custom_tools)
     # Skills need the read tool; a profile without Skill access gets none.
-    if "Skill" in p.tools and "read" in allowed and skills_s3_uri:
+    if "Skill" in p.tool_names and "read" in allowed and skills_s3_uri:
         body["skills"] = [{"type": "s3_mount", "s3_uri": skills_s3_uri, "region": region, "mount_path": skills_mount}]
     return body
 

@@ -209,9 +209,13 @@ def propose_manifest(report: Report, model: str = "us.anthropic.claude-sonnet-5-
             lines += [f"  - name: {n}", f"    url_env: {n.upper()}_MCP_URL", "    auth: user_token"]
     mcp = ("    mcp: [" + ", ".join(mcp_names) + "]") if mcp_names else None
     system = d["system_prompt"] or "prompts/system.md"
+    # Bash is limited to the commands the project needs. An unrestricted shell lets one injected instruction run anything.
+    bash = [json.dumps(f"Bash({c})") for c in d["checks"]]
+    bash.append(json.dumps(f"Bash(bash {d['publish_script'] or 'bin/publish.sh'})"))
     lines += ["", "profiles:", "  build:", "    description: Does the project's work and publishes the result",
               f"    system_prompt: {system}" + ("" if d["system_prompt"] else "      # create this file"),
-              "    tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]", "    deny: [WebFetch, WebSearch]",
+              "    tools: [" + ", ".join([*bash, "Read", "Write", "Edit", "Glob", "Grep", "Skill"]) + "]",
+              "    deny: [WebFetch, WebSearch]",
               "    permission: acceptEdits"] + ([mcp] if mcp else [])
     answer = ["  answer:", "    description: Answers in text; cannot write or run anything",
               f"    system_prompt: {d['answer_prompt'] or 'prompts/answer.md'}", "    tools: [Read, Glob, Grep]",

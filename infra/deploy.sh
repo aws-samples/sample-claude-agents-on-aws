@@ -41,7 +41,11 @@ if [ -z "$ONLY" ]; then SKIP="$SKIP cma-base image-cma build-cma cma-runtime"; f
 
 PROJECT_DIR="${PROJECT_DIR:-examples/ticket-canvas}"
 MODEL_ID="${MODEL_ID:-us.anthropic.claude-sonnet-5-5}"
-if [ -z "$TAG" ]; then TAG="$(git rev-parse --short=10 HEAD 2>/dev/null || echo v1)"; fi
+if [ -z "$TAG" ]; then
+  TAG="$(git rev-parse --short=10 HEAD 2>/dev/null || echo v1)"
+  # Image tags are immutable: a tree with uncommitted changes gets its own tag instead of reusing the commit's.
+  if [ -n "$(git status --porcelain 2>/dev/null)" ]; then TAG="$TAG-$(date +%s)"; fi
+fi
 export PROJECT_DIR
 
 S_ART=$(stack_name artifacts)

@@ -9,7 +9,7 @@ outputs:
   publish_script: bin/publish.sh
 
 # MCP servers the service attaches at run time. The URL comes from an environment variable, the person's own
-# token is forwarded, and the server scopes every call to the token's organization.
+# token is forwarded by the harness (the agent never holds it), and the server scopes every call to the token's organization.
 mcp_servers:
   - name: ticket_data
     url_env: TICKET_MCP_URL
@@ -19,7 +19,8 @@ profiles:
   build:
     description: Writes, checks and publishes one screen from the ticket model
     system_prompt: prompts/system.md
-    tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]
+    # Bash is limited to the two commands the project needs. Claude Code enforces the patterns.
+    tools: ["Bash(node scripts/check.mjs)", "Bash(bash bin/publish.sh)", Read, Write, Edit, Glob, Grep, Skill]
     deny: [WebFetch, WebSearch]
     permission: acceptEdits
     mcp: [ticket_data]

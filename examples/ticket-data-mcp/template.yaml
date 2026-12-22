@@ -11,6 +11,18 @@ Parameters:
     Description: App client ID whose access tokens are accepted.
 
 Resources:
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/${AWS::StackName}/function"
+      RetentionInDays: 30
+
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/${AWS::StackName}/http-api-access"
+      RetentionInDays: 30
+
   Function:
     Type: AWS::Serverless::Function
     Properties:
@@ -19,6 +31,8 @@ Resources:
       CodeUri: .
       MemorySize: 256
       Timeout: 10
+      LoggingConfig:
+        LogGroup: !Ref FunctionLogs
       Events:
         Mcp:
           Type: HttpApi
@@ -31,6 +45,10 @@ Resources:
   Api:
     Type: AWS::Serverless::HttpApi
     Properties:
+      # Access log: who called (the token's subject), what and the result. Request bodies and tokens are not logged.
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiLogs.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","time":"$context.requestTime","method":"$context.httpMethod","path":"$context.path","status":"$context.status","sub":"$context.authorizer.claims.sub","error":"$context.authorizer.error"}'
       Auth:
         DefaultAuthorizer: Jwt
         Authorizers:

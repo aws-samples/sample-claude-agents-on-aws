@@ -15,6 +15,13 @@ def test_example_loads():
     assert m.profile("answer").tools == ("Read", "Glob", "Grep")
 
 
+def test_bash_is_limited_to_commands_in_the_example():
+    p = load(EXAMPLE / "agent.yaml").profile("build")
+    assert "Bash" not in p.tools  # no unrestricted shell
+    assert p.tools[:2] == ("Bash(node scripts/check.mjs)", "Bash(bash bin/publish.sh)")
+    assert "Bash" in p.tool_names
+
+
 def test_role_limits_profiles():
     m = load(EXAMPLE / "agent.yaml")
     assert m.allowed_profiles("analyst") == ["build", "answer"]

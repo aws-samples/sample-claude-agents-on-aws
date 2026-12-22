@@ -21,9 +21,17 @@ ART=$(out "$(stack_name artifacts)" Bucket)
 IMG_STACK=$(stack_name "image-$HARNESS")
 REPO=$(out "$IMG_STACK" RepositoryUri)
 PROJECT=$(out "$IMG_STACK" ProjectName)
+REPO_NAME=$(out "$IMG_STACK" RepositoryName)
 if [ -z "$ART" ] || [ -z "$REPO" ] || [ -z "$PROJECT" ]; then
   echo "Missing stack outputs. Deploy first: infra/deploy.sh --only artifacts image-$HARNESS" >&2
   exit 1
+fi
+
+# The repository's tags are immutable. A tag that already exists is reused as it is: build from a changed tree under a new tag.
+if aws ecr describe-images --repository-name "$REPO_NAME" --image-ids "imageTag=$TAG" >/dev/null 2>&1; then
+  json_set "$IMAGES_JSON" "$HARNESS" "$REPO:$TAG"
+  echo "image $PREFIX-$HARNESS:$TAG already exists and tags are immutable; reusing it. Use a new tag to rebuild." >&2
+  exit 0
 fi
 
 CTX=$(mktemp -d)

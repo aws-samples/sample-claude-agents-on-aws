@@ -28,12 +28,13 @@ import boto3
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 
 from agentpub import claude_code, load
+from agentpub.mcp_proxy import TokenProxy
 
 MANIFEST = load(os.environ.get("AGENT_MANIFEST", "/opt/project/agent.yaml"))
 BUCKET = os.environ["OUTPUTS_BUCKET"]
 MODEL = os.environ.get("MODEL_ID") or MANIFEST.model
 WORKSPACE, OUTPUTS = Path("/mnt/workspace"), Path("/mnt/outputs")
-MCP_CONFIG = WORKSPACE / ".mcp-config.json"  # holds the server URL only; the token comes from the turn's environment
+MCP_CONFIG = WORKSPACE / ".mcp-config.json"  # local proxy URLs only; the token stays in this process (agentpub.mcp_proxy)
 SKILLS_HOME = Path("/home/agent/.claude/skills")
 SKIP_DIRS = {"node_modules", "dist", ".git"}
 
@@ -88,12 +89,14 @@ def builds(sid: str) -> list[dict]:
 def run_turn(prompt: str, sid: str, task_id: int, token: str, profile: str):
     conv = str(uuid.uuid5(uuid.NAMESPACE_URL, sid))
     system_text = MANIFEST.path(MANIFEST.profile(profile).system_prompt).read_text().strip()
-    claude_code.write_mcp_config(str(MCP_CONFIG), MANIFEST, profile, dict(os.environ))
-    cmd = claude_code.build_command(MANIFEST, profile, system_text, conv, first_turn=state["turns"] == 0,
-                                    model=MODEL, mcp_config_path=str(MCP_CONFIG), environ=dict(os.environ))
-    env = {**claude_code.command_env(dict(os.environ), token), "OUTPUTS_DIR": str(OUTPUTS)}
+    # The token stays in this process. The proxy adds it to MCP requests; Claude Code and its commands never see it.
+    proxy = TokenProxy(claude_code.upstreams(MANIFEST, profile, dict(os.environ)), token)
+    env = {**claude_code.command_env(dict(os.environ)), "OUTPUTS_DIR": str(OUTPUTS)}
     last_sync = 0.0
     try:
+        claude_code.write_mcp_config(str(MCP_CONFIG), proxy.start())
+        cmd = claude_code.build_command(MANIFEST, profile, system_text, conv, first_turn=state["turns"] == 0,
+                                        model=MODEL, mcp_config_path=str(MCP_CONFIG), environ=dict(os.environ))
         p = subprocess.Popen(cmd, cwd=WORKSPACE / "project", env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosec B603 nosemgrep
                              text=True, bufsize=1)  # argument list, no shell; profile and model come from the manifest
         p.stdin.write(prompt)
@@ -140,6 +143,7 @@ def run_turn(prompt: str, sid: str, task_id: int, token: str, profile: str):
         state["lastError"] = repr(ex)
         add({"type": "session.error", "detail": repr(ex)})
     finally:
+        proxy.stop()
         sync_outputs(sid)
         with lock:
             state["turns"] += 1

@@ -6,22 +6,22 @@ import os
 
 from .manifest import Manifest
 
-USER_AUTH_ENV = "AGENT_USER_TOKEN"  # name of the variable that carries the signed-in person's token; never written to a file
+def upstreams(manifest: Manifest, profile_name: str, environ: dict[str, str] | None = None) -> dict[str, str]:
+    """The profile's MCP servers that have a URL in the environment: server name -> URL."""
+    env = os.environ if environ is None else environ
+    return {n: env[manifest.mcp_server(n).url_env] for n in manifest.profile(profile_name).mcp
+            if env.get(manifest.mcp_server(n).url_env)}
 
 
-def mcp_config(manifest: Manifest, profile_name: str, urls: dict[str, str]) -> dict:
-    """Claude Code ``--mcp-config`` content. The token is referenced as ``${AGENT_USER_TOKEN}``, not embedded."""
-    servers = {}
-    for name in manifest.profile(profile_name).mcp:
-        url = urls.get(manifest.mcp_server(name).url_env, "")
-        if url:
-            servers[name] = {"type": "http", "url": url, "headers": {"Authorization": f"Bearer ${{{USER_AUTH_ENV}}}"}}
-    return {"mcpServers": servers}
+def mcp_config(urls: dict[str, str]) -> dict:
+    """Claude Code ``--mcp-config`` content. ``urls`` are the local proxy's URLs (agentpub.mcp_proxy). The configuration
+    holds no token, no header and no environment reference: the proxy adds the person's token outside the agent."""
+    return {"mcpServers": {name: {"type": "http", "url": url} for name, url in urls.items()}}
 
 
 def active_mcp(manifest: Manifest, profile_name: str, environ: dict[str, str] | None = None) -> list[str]:
     env = os.environ if environ is None else environ
-    return [n for n in manifest.profile(profile_name).mcp if env.get(manifest.mcp_server(n).url_env)]
+    return list(upstreams(manifest, profile_name, env))
 
 
 def build_command(manifest: Manifest, profile_name: str, system_text: str, conversation_id: str, *,
@@ -33,20 +33,21 @@ def build_command(manifest: Manifest, profile_name: str, system_text: str, conve
     mcp = [f"mcp__{n}" for n in active_mcp(manifest, profile_name, environ)]
     cmd = ["claude", "-p", "--model", model or manifest.model, "--append-system-prompt", system_text,
            "--output-format", "stream-json", "--verbose", "--permission-mode", p.permission,
-           "--allowedTools", " ".join([*p.tools, *mcp])]
+           "--allowedTools", *p.tools, *mcp]  # one argument per entry: a command pattern may contain spaces
     if p.deny:
-        cmd += ["--disallowedTools", " ".join(p.deny)]
+        cmd += ["--disallowedTools", *p.deny]
     if mcp and mcp_config_path:
         cmd += ["--mcp-config", mcp_config_path]
     cmd += ["--session-id", conversation_id] if first_turn else ["--resume", conversation_id]
     return cmd
 
 
-def command_env(base: dict[str, str], token: str) -> dict[str, str]:
+def command_env(base: dict[str, str]) -> dict[str, str]:
+    """The environment of the Claude Code process and of every command it runs. It never holds the person's token."""
     return {**base, "CLAUDE_CODE_USE_BEDROCK": "1", "DISABLE_AUTOUPDATER": "1",
-            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", USER_AUTH_ENV: token}
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
 
 
-def write_mcp_config(path: str, manifest: Manifest, profile_name: str, urls: dict[str, str]) -> None:
+def write_mcp_config(path: str, urls: dict[str, str]) -> None:
     with open(path, "w") as f:
-        json.dump(mcp_config(manifest, profile_name, urls), f)
+        json.dump(mcp_config(urls), f)

@@ -60,6 +60,8 @@ Resources:
                 Effect: Allow
                 Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
                 Resource:
+                  # Any Region: a cross-Region inference profile (us.anthropic...) can route a request to any Region in its
+                  # geography. Narrow this to the profile's Regions if your policy requires it.
                   - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.*"
                   - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${ModelId}"
               - Sid: ImagePull
