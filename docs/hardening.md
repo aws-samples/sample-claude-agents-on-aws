@@ -45,6 +45,11 @@ steer the agent. What the sample does about it:
   two allowed commands do. Keep scripts in read-only folders. In the example, the session workspace
   (`bin/init-workspace.sh`) makes only `src/` writable and links everything else, scripts included, read-only. For your own
   project, the `writable` list in `agent.yaml` names the folders the agent may change.
+- The `answer` profile gets ticket data from the `ticket_data` tools, not from `fixtures.json`: on Managed Agents the file
+  is no longer copied into its working directory, and the prompt tells it to use the tools. On Claude Code the profile runs
+  in the project folder, so it can still read `fixtures.json` by path. That file is synthetic and shared by design (the
+  example pages load it). In your own project, keep per-organization data out of the project folder and serve it only
+  through a scoped data tool.
 - The runtime's own AWS credentials (its execution role) are reachable from commands the agent runs. They are limited to
   the Bedrock, ECR, S3 and log permissions in `infra/claude-code-runtime.yaml`.
 - The runtime has public network access in this sample. For customers, run it in VPC mode without general internet egress

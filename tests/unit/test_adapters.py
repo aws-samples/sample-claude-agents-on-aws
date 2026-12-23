@@ -79,4 +79,5 @@ def test_cma_build_agent_mounts_skills_and_gateway():
 
 def test_cma_read_only_resources():
     res = cma.read_only_resources(M, "answer", bucket="b", region="us-west-2")
-    assert len(res) == 6 and res[0]["mount_path"].endswith("/CLAUDE.md")
+    assert len(res) == 5 and res[0]["mount_path"].endswith("/CLAUDE.md")
+    assert not any("fixtures.json" in r["mount_path"] for r in res)  # shared data holds every organization's tickets

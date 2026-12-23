@@ -14,7 +14,7 @@ on its own later. Use a development account: these steps create billable resourc
   images are built in AWS CodeBuild.
 
 ```bash
-git clone <REPO_URL> && cd sample-claude-agents-on-aws
+git clone https://github.com/aws-samples/sample-claude-agents-on-aws && cd sample-claude-agents-on-aws
 cp .env.example .env.local            # git-ignored; fill in your account and Region
 export AWS_REGION=<AWS_REGION>
 export AWS_PROFILE=<PROFILE>          # optional

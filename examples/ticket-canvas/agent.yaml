@@ -37,7 +37,8 @@ profiles:
       - intent/sla.md
       - intent/priority.md
       - registry/rules.mjs
-      - fixtures.json
+    # No fixtures.json: it holds every organization's tickets. This profile gets ticket data only from the
+    # ticket_data tools, which scope each call to the caller's organization.
 
 # Who may use which profile. Claims come from the identity provider's access token.
 access:
